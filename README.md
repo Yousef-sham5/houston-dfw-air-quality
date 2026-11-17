@@ -1,4 +1,4 @@
-# U.S. Criteria Air Pollutants, 2021–2025: An EPA AQS Statistical Analysis in R
+# Air Pollutant Differential Analysis of Houston's Refinery Corridor
 
 This project uses R to clean, explore and model five years of EPA Air Quality System (AQS) data for PM2.5, ozone, NO₂, SO₂ and CO. The national daily data hold 8.9 million records, 5.56 million after cleaning. The case study adds hourly pollutant and weather data for 16 monitors in Houston and Dallas–Fort Worth (661,545 monitor-hours).
 

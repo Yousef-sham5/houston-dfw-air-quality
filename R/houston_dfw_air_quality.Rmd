@@ -1,5 +1,5 @@
 ---
-title: "U.S. Criteria Air Pollutants, 2021–2025"
+title: "Air Pollutant Differential Analysis`\\\\`{=latex} of Houston's Refinery Corridor"
 subtitle: "An EPA AQS Statistical Analysis in R"
 author: "Yousef Shamsaldeen"
 date: "`r format(Sys.Date(), '%B %Y')`"
