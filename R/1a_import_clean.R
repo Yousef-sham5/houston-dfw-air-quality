@@ -914,7 +914,7 @@ print(daily_validation, width = Inf)
 
 
 # 19. SAVE CHECKPOINT ----
-# 1b onward reads these, aqs_long_clean.rds and sites.rds are the names 1b expects
+# later scripts read these, keep the names aqs_long_clean.rds and sites.rds
 processed_dir <- here("data", "processed")
 
 dir.create(processed_dir, recursive = TRUE, showWarnings = FALSE)
@@ -988,7 +988,7 @@ data_dictionary <- tribble(
 
 data_dictionary <- document_tables(saved_tables, data_dictionary)
 
-# 1d and 1e add their own rows to these shared files, only the daily rows get replaced here
+# 1c adds its own rows to these shared files, only the daily rows get replaced here
 replace_own_rows(data_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
 
 # sizes + checksums, GitHub won't take files over 100 MiB

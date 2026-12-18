@@ -1,10 +1,7 @@
 # installs/updates the packages u need
 pkgs <- c(
   "dplyr", "readr", "readxl", "tidyr", "stringr", "purrr", "janitor", "lubridate", "here", "jsonlite", "lobstr",
-  "ggplot2", "scales", "naniar", "patchwork", "corrplot", "ragg", "systemfonts", "openair",
-  "MASS", "moments", "nortest", "fitdistrplus",
-  "broom", "car",
-  "knitr", "rmarkdown", "tinytex", "kableExtra", "renv"
+  "ggplot2", "scales", "patchwork", "ragg", "systemfonts", "renv"
 )
 
 missing_pkgs <- setdiff(pkgs, rownames(installed.packages()))
@@ -21,8 +18,4 @@ outdated_pkgs <- names(min_versions)[
 
 if (length(outdated_pkgs) > 0) {
   install.packages(outdated_pkgs)
-}
-
-if (!tinytex::is_tinytex()) {
-  tinytex::install_tinytex()
 }

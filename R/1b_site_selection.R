@@ -337,7 +337,7 @@ case_study_sites %>%
 
 
 # 7. SAVE ----
-# full pool + picks. 1d reads case_study_sites.csv, 2a and 2b get the houston groups from
+# full pool + picks. 1c reads case_study_sites.csv, 2a and 2b get the houston groups from
 # harris_site_channel_distance.csv
 write_csv(harris_channel_distance, here("data", "reference", "harris_site_channel_distance.csv"))
 write_csv(candidates, here("data", "reference", "case_study_candidates.csv"))
@@ -383,10 +383,8 @@ label_offsets <- tribble(
 map_sites <- map_sites %>%
   left_join(label_offsets, by = "label_side", relationship = "many-to-one")
 
-# text sizes in mm (1 mm is about 2.85 pt), nothing under 6 pt. the half-width map uses the smaller set
+# text sizes in mm (1 mm is about 2.85 pt), nothing under 6 pt
 map_text_mm <- c(site = 2.5, detail = 2.25)
-
-narrow_text_mm <- c(site = 2.3, detail = 2.1)
 
 map_landmarks <- tribble(
   ~region,             ~landmark,          ~latitude, ~longitude, ~label_dx, ~label_hjust,
@@ -482,18 +480,15 @@ stopifnot(
 
 degree_breaks <- function(low, high, step) seq(ceiling(round(low / step, 6)) * step, floor(round(high / step, 6)) * step, by = step)
 
-draw_region_map <- function(region_name, panel_label, frames = map_frames, text_mm = map_text_mm, degree_step = 0.1, bar_km = 10,
-                            label_spread = 1) {
-  frame <- filter(frames, region == region_name)
+draw_region_map <- function(region_name, panel_label, bar_km = 10) {
+  frame <- filter(map_frames, region == region_name)
   region_sites <- map_sites %>%
-    filter(region == region_name) %>%
-    mutate(across(c(name_dx, name_dy, pollutant_dx, pollutant_dy), \(x) x * label_spread))
+    filter(region == region_name)
   region_landmarks <- map_landmarks %>%
-    filter(region == region_name) %>%
-    mutate(label_dx = label_dx * label_spread)
-  bar_start <- frame$lon_min + 0.025 * label_spread
+    filter(region == region_name)
+  bar_start <- frame$lon_min + 0.025
   bar_end <- bar_start + bar_km / km_per_lon_degree((frame$lat_min + frame$lat_max) / 2)
-  bar_y <- frame$lat_min + 0.022 * label_spread
+  bar_y <- frame$lat_min + 0.022
   region_map <- ggplot()
   if (region_name == "Houston") {
     region_map <- region_map +
@@ -502,10 +497,10 @@ draw_region_map <- function(region_name, panel_label, frames = map_frames, text_
         data = zone_grid, aes(longitude, latitude, z = km), breaks = ship_channel_km, colour = zone_ink, linewidth = 0.3, linetype = "22"
       ) +
       geom_polygon(data = channel_vertices, aes(longitude, latitude, group = section), fill = channel_blue, colour = channel_blue, linewidth = 0.15) +
-      annotate("text", x = -95.125, y = 29.718, label = "Ship Channel", family = map_font, fontface = "italic", size = text_mm[["detail"]],
+      annotate("text", x = -95.125, y = 29.718, label = "Ship Channel", family = map_font, fontface = "italic", size = map_text_mm[["detail"]],
         colour = channel_blue) +
       annotate("text", x = -95.275, y = 29.835, label = str_c(ship_channel_km, " km from channel"), family = map_font,
-        size = text_mm[["detail"]], colour = zone_ink)
+        size = map_text_mm[["detail"]], colour = zone_ink)
   }
   region_map +
     annotate("segment", x = bar_start, xend = bar_end, y = bar_y, yend = bar_y, colour = "black", linewidth = 0.4) +
@@ -514,13 +509,13 @@ draw_region_map <- function(region_name, panel_label, frames = map_frames, text_
       linewidth = 0.4
     ) +
     annotate(
-      "text", x = (bar_start + bar_end) / 2, y = bar_y + 0.017 * label_spread, label = str_c(bar_km, " km"), family = map_font,
-      size = text_mm[["detail"]]
+      "text", x = (bar_start + bar_end) / 2, y = bar_y + 0.017, label = str_c(bar_km, " km"), family = map_font,
+      size = map_text_mm[["detail"]]
     ) +
     geom_point(data = region_landmarks, aes(longitude, latitude), shape = 3, size = 1.3, stroke = 0.35, colour = "grey40") +
     geom_text(
-      data = region_landmarks, aes(longitude + label_dx, latitude - 0.012 * label_spread, label = landmark, hjust = label_hjust), family = map_font,
-      fontface = "italic", size = text_mm[["detail"]], colour = "grey40", vjust = 1
+      data = region_landmarks, aes(longitude + label_dx, latitude - 0.012, label = landmark, hjust = label_hjust), family = map_font,
+      fontface = "italic", size = map_text_mm[["detail"]], colour = "grey40", vjust = 1
     ) +
     geom_point(
       data = region_sites, aes(longitude, latitude, colour = site_group, shape = site_group), size = 2.3,
@@ -528,16 +523,16 @@ draw_region_map <- function(region_name, panel_label, frames = map_frames, text_
     ) +
     geom_text(
       data = region_sites, aes(longitude + name_dx, latitude + name_dy, label = site_label, hjust = name_hjust, vjust = name_vjust),
-      family = map_font, size = text_mm[["site"]]
+      family = map_font, size = map_text_mm[["site"]]
     ) +
     geom_text(
       data = region_sites,
       aes(longitude + pollutant_dx, latitude + pollutant_dy, label = pollutants, hjust = pollutant_hjust, vjust = pollutant_vjust),
-      family = map_font, size = text_mm[["detail"]], colour = "grey30"
+      family = map_font, size = map_text_mm[["detail"]], colour = "grey30"
     ) +
     scale_colour_manual(values = map_group_fills, limits = names(map_group_fills), guide = "none") +
     scale_shape_manual(values = site_group_shapes, limits = names(site_group_shapes), guide = "none") +
-    scale_x_continuous(breaks = degree_breaks(frame$lon_min, frame$lon_max, degree_step), labels = \(x) sprintf("%.1f°W", -x), expand = c(0, 0)) +
+    scale_x_continuous(breaks = degree_breaks(frame$lon_min, frame$lon_max, 0.1), labels = \(x) sprintf("%.1f°W", -x), expand = c(0, 0)) +
     scale_y_continuous(breaks = degree_breaks(frame$lat_min, frame$lat_max, 0.1), labels = \(y) sprintf("%.1f°N", y), expand = c(0, 0)) +
     coord_quickmap(xlim = c(frame$lon_min, frame$lon_max), ylim = c(frame$lat_min, frame$lat_max), expand = FALSE) +
     labs(
@@ -589,7 +584,7 @@ site_map <- tagged_figure(
 
 dir.create(here("figures", "phase1"), recursive = TRUE, showWarnings = FALSE)
 
-site_map_path <- here("figures", "phase1", "case_study_sites.png")
+site_map_path <- here("figures", "phase1", "1b.01_sites.png")
 
 save_started <- Sys.time()
 
@@ -597,60 +592,6 @@ ggsave(site_map_path, site_map, width = 6.5, height = 3.5, dpi = 300)
 
 # ragg only warns if the file's locked (open viewer or onedrive syncing) so check the write
 stopifnot(
-  "case_study_sites.png was written (close any viewer of it and rerun this step)" =
+  "1b.01_sites.png was written (close any viewer of it and rerun this step)" =
     file.mtime(site_map_path) >= save_started - 2
-)
-
-# narrow version for a half-width column: both maps stacked at one scale, frames trimmed to
-# the sites + labels. same width in km so they line up
-narrow_frames <- tribble(
-  ~region,             ~lon_min, ~lon_max, ~lat_min, ~lat_max,
-  "Houston",           -95.610,  -94.885,  29.525,   29.870,
-  "Dallas-Fort Worth", -97.295,  -96.546,  32.635,   33.025
-)
-
-narrow_frame_km <- narrow_frames %>%
-  mutate(width_km = (lon_max - lon_min) * km_per_lon_degree((lat_min + lat_max) / 2)) %>%
-  mutate(height_km = (lat_max - lat_min) * 111.32)
-
-sites_outside_narrow_frame <- map_sites %>%
-  inner_join(narrow_frames, by = "region", relationship = "many-to-one") %>%
-  filter(!between(longitude, lon_min, lon_max) | !between(latitude, lat_min, lat_max))
-
-stopifnot(
-  "Every region has a narrow frame" = setequal(narrow_frames$region, map_frames$region),
-  "Every site sits inside its narrow frame" = nrow(sites_outside_narrow_frame) == 0,
-  "Both narrow frames are the same width in km, so the stacked maps line up" = diff(range(narrow_frame_km$width_km)) < 0.1
-)
-
-# offsets are in degrees and the narrow map packs about 1.3x more km per inch, so the offsets get
-# stretched by that much to keep the same printed gaps
-narrow_label_spread <- 1.3
-
-narrow_map <- tagged_figure(
-  list(
-    draw_region_map(
-      "Houston", "(a) Houston", frames = narrow_frames, text_mm = narrow_text_mm, degree_step = 0.2, label_spread = narrow_label_spread
-    ),
-    draw_region_map(
-      "Dallas-Fort Worth", "(b) Dallas-Fort Worth", frames = narrow_frames, text_mm = narrow_text_mm, degree_step = 0.2,
-      label_spread = narrow_label_spread
-    )
-  ),
-  mutate(map_key, row = c(1, 1, 2, 2, 3, 3)),
-  source_note = str_c("Source: EPA AQS site coordinates; USACE channel. Shaded: within ", ship_channel_km, " km of the channel."),
-  ncol = 1,
-  row_weights = narrow_frame_km$height_km[match(c("Houston", "Dallas-Fort Worth"), narrow_frame_km$region)],
-  width_points = 214
-)
-
-narrow_map_path <- here("figures", "phase1", "case_study_sites_narrow.png")
-
-narrow_save_started <- Sys.time()
-
-ggsave(narrow_map_path, narrow_map, width = 3.2, height = 5.4, dpi = 300)
-
-stopifnot(
-  "case_study_sites_narrow.png was written (close any viewer of it and rerun this step)" =
-    file.mtime(narrow_map_path) >= narrow_save_started - 2
 )

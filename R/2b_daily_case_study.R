@@ -23,15 +23,11 @@ chart_ink[c("primary", "secondary", "muted", "grid", "axis")] <- c("#000000", "#
 
 chart_fills[c("accent", "other", "band")] <- c("#1D5D9B", "#B5B5B5", "#F2F2F2")
 
-chart_warm <- c(line = "#E3872D", text = "#B9621A", band = "#FCEEDF")
-
 site_group_colours[] <- c("#D55E00", "#0072B2", "#009E73")
 
 chart_sizes[c("key", "label")] <- c(7, 6.5)
 
 figures_dir <- here("figures", "phase2")
-
-panel_note_text <- element_text(colour = chart_ink[["secondary"]], size = 6.5, hjust = 0, margin = margin(t = 4))
 
 
 
@@ -55,10 +51,10 @@ near_road_ids <- c(
   "48-439-1053"
 )
 
-# every harris site's distance to the land-cut channel, its group and its memo-list group, from 1c
+# every harris site's distance to the land-cut channel, its group and its memo-list group, from 1b
 harris_groups_path <- here("data", "reference", "harris_site_channel_distance.csv")
 
-# same distance rule as 1c, repeated for fig 2B.1 and checked against 1c's groups in section 1. houston other
+# same distance rule as 1b, repeated for fig 2B.1 and checked against 1b's groups in section 1. houston other
 # sites in the transition band are closer to the channel than the rest so one check drops them
 ship_channel_km <- 7.5
 
@@ -110,7 +106,7 @@ four_year_no2_ids <- c(
 
 long_gap_days <- 30
 
-# same-day comparisons (section 7): 95% ranges from a moving-block bootstrap. nearby days are linked so whole
+# same-day comparisons (section 6): 95% ranges from a moving-block bootstrap. nearby days are linked so whole
 # 2-week blocks get resampled, the seed makes every run give the same ranges
 bootstrap_block_days <- 14
 
@@ -118,18 +114,16 @@ bootstrap_reps <- 1000
 
 bootstrap_seed <- 2026
 
-# section 8 reruns the main ranges with a 2nd seed, if an end moves more than this share of the range's width
+# section 7 reruns the main ranges with a 2nd seed, if an end moves more than this share of the range's width
 # validation fails
 bootstrap_check_seed <- 2027
 
 bootstrap_seed_tolerance <- 0.1
 
-case_study_events <- c("Winter Storm Uri", "Hurricane Beryl")
-
 stopifnot(
   "Case-study pollutants are daily pollutants other than CO" = setequal(case_study_pollutants, setdiff(pollutant_levels, "CO")),
   "Near-road IDs are in the three case-study counties" = all(str_sub(near_road_ids, 1, 6) %in% region_lookup$county_id),
-  "1c has written the Harris site groups (run 1c first)" = file.exists(harris_groups_path),
+  "1b has written the Harris site groups (run 1b first)" = file.exists(harris_groups_path),
   "The transition band starts at the Ship Channel cutoff" = ship_channel_km < transition_km,
   "Sensitivity sites are unique case-study site-pollutants" =
     !anyDuplicated(select(sensitivity_sites, site_id, pollutant)) &&
@@ -144,8 +138,7 @@ stopifnot(
   "Four-year NO2 sites are unique case-study county sites" =
     !anyDuplicated(four_year_no2_ids) && all(str_sub(four_year_no2_ids, 1, 6) %in% region_lookup$county_id),
   "No near-road site is in the four-year NO2 set" = !any(four_year_no2_ids %in% near_road_ids),
-  "The seed check uses a different seed" = bootstrap_check_seed != bootstrap_seed,
-  "Both case-study events are in events.csv" = all(case_study_events %in% read_events()$event_name)
+  "The seed check uses a different seed" = bootstrap_check_seed != bootstrap_seed
 )
 
 
@@ -184,11 +177,11 @@ site_names <- daily_case_study %>%
 sensitivity_name_check <- sensitivity_sites %>%
   left_join(site_names, by = "site_id", suffix = c("", "_data"), relationship = "many-to-one")
 
-# houston sites must have the group 1c set from distance, a mismatch means 2a ran before the latest 1c
+# houston sites must have the group 1b set from distance, a mismatch means 2a ran before the latest 1b
 houston_group_check <- daily_case_study %>%
   filter(region == "Houston") %>%
   distinct(site_id, site_group) %>%
-  inner_join(select(harris_groups, site_id, group_from_1c = site_group), by = "site_id", relationship = "one-to-one")
+  inner_join(select(harris_groups, site_id, group_from_1b = site_group), by = "site_id", relationship = "one-to-one")
 
 houston_site_count <- n_distinct(daily_case_study$site_id[daily_case_study$region == "Houston"])
 
@@ -199,12 +192,12 @@ stopifnot(
   "The manifest lists the three case-study files" = setequal(input_check$file, case_study_files),
   "The inputs match the manifest (rerun 2a if not)" = all(input_check$md5 == input_check$md5_on_disk),
   "Row counts match the manifest" = identical(input_check$rows[match(case_study_files, input_check$file)], input_rows),
-  "Every Houston site has a distance from 1c" = nrow(houston_group_check) == houston_site_count,
-  "Houston groups match 1c (rerun 2a after 1c if not)" =
-    all(as.character(houston_group_check$site_group) == houston_group_check$group_from_1c),
-  "1c's groups follow the CONFIG cutoff" =
+  "Every Houston site has a distance from 1b" = nrow(houston_group_check) == houston_site_count,
+  "Houston groups match 1b (rerun 2a after 1b if not)" =
+    all(as.character(houston_group_check$site_group) == houston_group_check$group_from_1b),
+  "1b's groups follow the CONFIG cutoff" =
     all((grouped_harris_sites$km_to_channel <= ship_channel_km) == (grouped_harris_sites$site_group == "Houston Ship Channel")),
-  "The transition band is one of 1c's distance bands" = transition_band %in% harris_groups$distance_band,
+  "The transition band is one of 1b's distance bands" = transition_band %in% harris_groups$distance_band,
   "Pollutant levels match CONFIG" = identical(levels(daily_case_study$pollutant), pollutant_levels),
   "Only case-study pollutants are saved" = all(daily_case_study$pollutant %in% case_study_pollutants),
   "Site groups follow the chart colour order" = identical(levels(daily_case_study$site_group), names(site_group_colours)),
@@ -661,7 +654,7 @@ inventory_dictionary <- tribble(
   "case_study_site_inventory", "is_near_road",              "TRUE for the four near-road sites",
   "case_study_site_inventory", "sensitivity_left_out",      "Whole site or Days after the method change in the with-and-without checks; else NA",
   "case_study_site_inventory", "has_relocation",            "TRUE for Houston Deer Park #2, which moved on 2025-05-30",
-  "case_study_site_inventory", "km_to_channel",             "Distance to the land-cut Ship Channel in km, from 1c; NA in Dallas-Fort Worth",
+  "case_study_site_inventory", "km_to_channel",             "Distance to the land-cut Ship Channel in km, from 1b; NA in Dallas-Fort Worth",
   "case_study_site_inventory", "distance_band",             "Within 7.5 km, 7.5 to 15 km or Over 15 km from the channel; NA in Dallas-Fort Worth",
   "case_study_site_inventory", "in_transition_band",        "TRUE for Houston other sites 7.5 to 15 km from the channel; left out in one check",
   "case_study_site_inventory", "in_memo_list",              "TRUE for sites on the TCEQ Region 12 memo list plus Park Place and Baytown Garth",
@@ -756,24 +749,6 @@ ozone_by_group <- ozone_site_sets %>%
   mutate(rate_per_1000 = 1000 * n_exceedance_days / n_site_days) %>%
   arrange(site_set, site_group, year)
 
-ozone_by_group %>%
-  filter(site_set == "Main") %>%
-  mutate(days_per_site = round(days_per_site, 1)) %>%
-  select(site_group, year, days_per_site) %>%
-  pivot_wider(names_from = year, values_from = days_per_site) %>%
-  print()
-
-ozone_check_summary <- ozone_by_group %>%
-  mutate(rank_in_year = rank(days_per_site, ties.method = "min"), .by = c(site_set, year)) %>%
-  summarise(
-    mean_days_per_site = round(mean(days_per_site), 1),
-    years_lowest = sum(rank_in_year == 1),
-    .by = c(site_set, site_group)
-  ) %>%
-  pivot_wider(names_from = site_group, values_from = c(mean_days_per_site, years_lowest))
-
-print(ozone_check_summary, width = Inf)
-
 ozone_main_by_year <- ozone_by_group %>%
   filter(site_set == "Main") %>%
   mutate(is_highest = days_per_site == max(days_per_site), is_lowest = days_per_site == min(days_per_site), .by = year)
@@ -790,47 +765,12 @@ event_day_exceedances <- ozone_days %>%
   filter(is_exceedance, event_class != "None") %>%
   nrow()
 
-cat("Ozone exceedance site-days:", sum(ozone_days$is_exceedance), " on event days:", event_day_exceedances, "\n")
-
 stopifnot(
   "Dallas-Fort Worth has the most exceedance days per site in every year" =
     dfw_highest_years == length(study_years),
   "The Ship Channel has the fewest in 3 of 5 years" = ship_channel_lowest_years == 3,
   "No ozone exceedance falls on an event day" = event_day_exceedances == 0,
   "Each check keeps every group" = all(count(ozone_by_group, site_set, year)$n == 3)
-)
-
-ozone_monthly_exceedances <- ozone_days %>%
-  filter(is_exceedance) %>%
-  count(site_group, month, name = "n_exceedance_days") %>%
-  complete(site_group, month, fill = list(n_exceedance_days = 0L))
-
-ozone_monthly_exceedances %>%
-  pivot_wider(names_from = month, values_from = n_exceedance_days) %>%
-  print(width = Inf)
-
-ozone_site_calendar_months <- daily_case_study_months %>%
-  filter(pollutant == "Ozone", is_complete) %>%
-  summarise(
-    n_years = n(),
-    mean_value = mean(mean_value),
-    mean_ordinary = mean(mean_ordinary, na.rm = TRUE),
-    .by = c(pollutant, site_group, site_id, month)
-  ) %>%
-  mutate(mean_ordinary = if_else(is.nan(mean_ordinary), NA_real_, mean_ordinary))
-
-ozone_monthly_profile <- monthly_profile(ozone_site_calendar_months, c("pollutant", "site_group"))
-
-houston_july_dip <- ozone_monthly_profile %>%
-  filter(site_group != "Dallas-Fort Worth") %>%
-  summarise(july = median_value[month == "Jul"], june = median_value[month == "Jun"], august = median_value[month == "Aug"], .by = site_group)
-
-print(houston_july_dip)
-
-stopifnot(
-  "Twelve months per group" = all(count(ozone_monthly_profile, site_group)$n == 12),
-  "Both Houston groups dip in July below June and August" =
-    all(houston_july_dip$july < houston_july_dip$june & houston_july_dip$july < houston_july_dip$august)
 )
 
 ozone_fourth_highest <- naaqs_statistics(ozone_days, naaqs, naaqs_ranks, percentile_ranks) %>%
@@ -841,17 +781,6 @@ ozone_three_year <- ozone_fourth_highest %>%
   mutate(three_year_mean = (value_rounded + lag(value_rounded) + lag(value_rounded, 2)) / 3, .by = site_id) %>%
   mutate(three_year_screen = truncate_to(three_year_mean, ozone_digits)) %>%
   select(site_id, year, three_year_screen)
-
-ozone_standard_by_group <- ozone_fourth_highest %>%
-  summarise(n_sites = n(), n_above = sum(is_above), median_fourth = median(value_rounded), .by = c(site_group, year)) %>%
-  arrange(site_group, year)
-
-print(ozone_standard_by_group)
-
-ozone_fourth_highest %>%
-  slice_max(value_rounded, n = 3) %>%
-  select(site_group, local_site_name, year, value_rounded) %>%
-  print()
 
 stopifnot(
   "One 4th-highest value per five-year site-year" = nrow(ozone_fourth_highest) == 22 * length(study_years),
@@ -880,8 +809,6 @@ ozone_gradient <- bind_rows(
 ) %>%
   mutate(n_sites = nrow(ozone_houston_sites))
 
-print(ozone_gradient)
-
 stopifnot(
   "Sixteen Houston ozone sites in the gradient" = nrow(ozone_houston_sites) == 16,
   "Every Houston ozone site has a distance" = !anyNA(ozone_houston_sites$km_to_channel)
@@ -909,25 +836,6 @@ exceedance_panel <- ggplot(main_ozone_by_group, aes(year, days_per_site, colour 
   labs(title = panel_label(1, "Exceedance days"), subtitle = "Days above 0.070 ppm per site per year", x = NULL, y = NULL) +
   theme_paper()
 
-typical_year_panel <- ggplot(ozone_monthly_profile, aes(month, median_value, colour = site_group, group = site_group)) +
-  geom_line(linewidth = 0.7) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_x_discrete(labels = \(x) str_sub(x, 1, 1)) +
-  scale_y_continuous(breaks = seq(0.02, 0.06, 0.01), labels = label_number(accuracy = 0.01)) +
-  labs(title = panel_label(2, "Typical year"), subtitle = "Monthly mean of daily peaks (ppm)", x = NULL, y = NULL) +
-  theme_paper()
-
-standard_panel <- ggplot(ozone_standard_by_group, aes(year, median_fourth, colour = site_group)) +
-  geom_hline(yintercept = ozone_level, colour = chart_ink[["primary"]], linewidth = 0.4, linetype = "22") +
-  geom_line(linewidth = 0.7) +
-  geom_point(aes(shape = site_group), size = 1.5) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_shape_manual(values = site_group_shapes, guide = "none") +
-  year_axis +
-  scale_y_continuous(labels = label_number(accuracy = 0.001)) +
-  labs(title = panel_label(3, "Standard"), subtitle = "4th-highest day, median site (ppm)", x = NULL, y = NULL) +
-  theme_paper()
-
 gradient_label <- ozone_gradient %>%
   filter(measure == "Five-year mean") %>%
   mutate(label = sprintf("Spearman \u03c1 %s, p = %.2f, %d sites", minus_sign(sprintf("%.2f", rho)), p_value, n_sites))
@@ -940,22 +848,22 @@ gradient_panel <- ggplot(ozone_houston_sites, aes(km_to_channel, mean_ppm, colou
   scale_shape_manual(values = site_group_shapes, guide = "none") +
   scale_x_continuous(breaks = seq(0, 50, 10)) +
   scale_y_continuous(breaks = seq(0.030, 0.044, 0.002), labels = label_number(accuracy = 0.001), expand = expansion(mult = c(0.08, 0.22))) +
-  labs(title = panel_label(4, "Distance"), subtitle = "Five-year mean (ppm) by km to the channel", x = NULL, y = NULL) +
+  labs(title = panel_label(2, "Distance"), subtitle = "Five-year mean (ppm) by km to the channel", x = NULL, y = NULL) +
   theme_paper()
 
 ozone_figure <- tagged_figure(
-  list(exceedance_panel, typical_year_panel, standard_panel, gradient_panel),
+  list(exceedance_panel, gradient_panel),
   group_key("Ozone"),
   source_note = sprintf(
     str_c(
       "Source: EPA AQS daily data, %s to %s, five-year ozone sites. Exceedance: an 8-hour peak, truncated to 3 decimals, above 0.070 ppm. ",
-      "(c) Dashed line: the 0.070 ppm standard. (d) Houston sites; shaded: %s from the channel."
+      "(b) Houston sites; shaded: %s from the channel."
     ),
     min(study_years), max(study_years), transition_band
   )
 )
 
-ozone_figure_path <- save_figure(ozone_figure, "2b.02_ozone.png", 5.6)
+ozone_figure_path <- save_figure(ozone_figure, "2b.02_ozone.png", 3.2)
 
 ozone_site_years <- ozone_days %>%
   summarise(n_site_days = n(), n_exceedance_days = sum(is_exceedance), .by = c(site_group, site_id, local_site_name, year)) %>%
@@ -1001,8 +909,6 @@ replace_own_rows(ozone_dictionary, data_dictionary_path, key = "table", col_type
 # 3. NO2 ----
 # 5-yr NO2 sites. a day's value is its highest 1-hr reading in ppb. each site gets a yearly mean of these daily
 # peaks and a group = the median of its sites' means, so one busy site can't take over
-no2_level <- naaqs$level[naaqs$pollutant == "NO2"]
-
 no2_days <- daily_case_study %>%
   filter(pollutant == "NO2", is_five_year) %>%
   left_join(site_roles, by = c("site_id", "pollutant"), relationship = "many-to-one")
@@ -1038,31 +944,11 @@ no2_by_group <- no2_site_year_means %>%
   summarise(n_sites = n(), median_site_mean_ppb = median(site_mean_ppb), .by = c(site_set, site_group, year)) %>%
   arrange(site_set, site_group, year)
 
-no2_by_group %>%
-  filter(site_set == "Main") %>%
-  mutate(median_site_mean_ppb = round(median_site_mean_ppb, 1)) %>%
-  select(site_group, year, median_site_mean_ppb) %>%
-  pivot_wider(names_from = year, values_from = median_site_mean_ppb) %>%
-  print()
-
-no2_check_summary <- no2_by_group %>%
-  mutate(rank_in_year = rank(-median_site_mean_ppb, ties.method = "min"), .by = c(site_set, year)) %>%
-  summarise(
-    five_year_ppb = round(mean(median_site_mean_ppb), 1),
-    years_highest = sum(rank_in_year == 1),
-    .by = c(site_set, site_group)
-  ) %>%
-  pivot_wider(names_from = site_group, values_from = c(five_year_ppb, years_highest))
-
-print(no2_check_summary, width = Inf)
-
 no2_ship_channel_lead <- no2_by_group %>%
   filter(site_group != "Dallas-Fort Worth") %>%
   summarise(five_year_ppb = mean(median_site_mean_ppb), .by = c(site_set, site_group)) %>%
   pivot_wider(names_from = site_group, values_from = five_year_ppb) %>%
   mutate(lead_ppb = `Houston Ship Channel` - `Houston other`)
-
-print(no2_ship_channel_lead)
 
 ship_channel_highest_no2_years <- no2_by_group %>%
   filter(site_set == "Main") %>%
@@ -1083,47 +969,10 @@ stopifnot(
 no2_p98 <- naaqs_statistics(no2_days, naaqs, naaqs_ranks, percentile_ranks) %>%
   left_join(distinct(no2_days, site_id, site_group, local_site_name), by = "site_id", relationship = "many-to-one")
 
-no2_p98 %>%
-  summarise(max_p98 = max(value_rounded), median_p98 = median(value_rounded), .by = c(site_group, year)) %>%
-  arrange(site_group, year) %>%
-  print()
-
 stopifnot(
   "One 98th-percentile value per five-year site-year" = nrow(no2_p98) == 11 * length(study_years),
   "Every site-year stays below the 100 ppb standard" = !any(no2_p98$is_above)
 )
-
-no2_site_calendar_months <- daily_case_study_months %>%
-  filter(pollutant == "NO2", is_complete) %>%
-  summarise(
-    n_years = n(),
-    mean_value = mean(mean_value),
-    mean_ordinary = mean(mean_ordinary, na.rm = TRUE),
-    .by = c(pollutant, site_group, site_id, month)
-  ) %>%
-  mutate(mean_ordinary = if_else(is.nan(mean_ordinary), NA_real_, mean_ordinary))
-
-no2_monthly_profile <- monthly_profile(no2_site_calendar_months, c("pollutant", "site_group"))
-
-no2_season_ratio <- no2_days %>%
-  filter(is_full_season, season %in% c("Winter", "Summer")) %>%
-  summarise(site_mean_ppb = mean(value), .by = c(site_group, site_id, season)) %>%
-  summarise(median_ppb = median(site_mean_ppb), .by = c(site_group, season)) %>%
-  pivot_wider(names_from = season, values_from = median_ppb) %>%
-  mutate(winter_to_summer = Winter / Summer)
-
-print(no2_season_ratio)
-
-stopifnot(
-  "Twelve months per group" = all(count(no2_monthly_profile, site_group)$n == 12),
-  "Winter is higher than summer in every group" = all(no2_season_ratio$winter_to_summer > 1)
-)
-
-# deer park #2 stepped up in 2024 for some unknown reason (phase 1 known limit), shown here without a separate check
-no2_days %>%
-  filter(local_site_name == "Houston Deer Park #2") %>%
-  summarise(mean_daily_peak_ppb = round(mean(value), 1), .by = year) %>%
-  print()
 
 no2_houston_sites <- bind_rows(no2_days, no2_four_year_days) %>%
   filter(region == "Houston") %>%
@@ -1144,16 +993,12 @@ no2_gradient <- bind_rows(
     mutate(site_set = "With 4-year sites", n_sites = nrow(no2_houston_sites))
 )
 
-print(no2_gradient)
-
 # leave-one-out: drop each site in turn to see if one site is carrying the gradient
 no2_leave_one_out <- bind_rows(lapply(no2_houston_sites$site_id, \(left_out_id) {
   kept <- filter(no2_houston_sites, site_id != left_out_id)
   spearman_test(kept$km_to_channel, kept$mean_ppb) %>%
     mutate(left_out = no2_houston_sites$local_site_name[no2_houston_sites$site_id == left_out_id])
 }))
-
-print(arrange(no2_leave_one_out, p_value), n = Inf)
 
 stopifnot("The gradient stays negative whichever site is left out" = all(no2_leave_one_out$rho < 0))
 
@@ -1181,35 +1026,6 @@ no2_year_panel <- ggplot(main_no2_by_group, aes(year, median_site_mean_ppb, colo
   labs(title = panel_label(1, "Level"), subtitle = "Mean daily peak, median site (ppb)", x = NULL, y = NULL) +
   theme_paper()
 
-no2_typical_year_panel <- ggplot(no2_monthly_profile, aes(month, median_value, colour = site_group, group = site_group)) +
-  geom_line(linewidth = 0.7) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_x_discrete(labels = \(x) str_sub(x, 1, 1)) +
-  labs(title = panel_label(2, "Typical year"), subtitle = "Monthly mean of daily peaks (ppb)", x = NULL, y = NULL) +
-  theme_paper()
-
-no2_standard_medians <- no2_p98 %>%
-  summarise(median_p98 = median(value_rounded), .by = c(site_group, year))
-
-stopifnot("One NO2 median per group and year" = nrow(no2_standard_medians) == 3 * length(study_years))
-
-no2_standard_panel <- ggplot(no2_standard_medians, aes(year, median_p98, colour = site_group)) +
-  geom_line(linewidth = 0.7) +
-  geom_point(aes(shape = site_group), size = 1.5) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_shape_manual(values = site_group_shapes, guide = "none") +
-  year_axis +
-  scale_y_continuous(breaks = scales::breaks_pretty(n = 5), expand = expansion(mult = 0.15)) +
-  labs(
-    title = panel_label(3, "Standard"),
-    subtitle = "98th-percentile day, median site (ppb)",
-    caption = sprintf("Every site-year sits well under the %d ppb standard", no2_level),
-    x = NULL,
-    y = NULL
-  ) +
-  theme_paper() +
-  theme(plot.caption = panel_note_text)
-
 no2_gradient_label <- no2_gradient %>%
   mutate(label = sprintf(
     "%s: Spearman \u03c1 %s, p = %.2f", if_else(site_set == "Five-year sites", "Five-year", "With 4-year"), minus_sign(sprintf("%.2f", rho)), p_value
@@ -1224,25 +1040,25 @@ no2_gradient_panel <- ggplot(no2_houston_sites, aes(km_to_channel, mean_ppb, col
   scale_colour_manual(values = site_group_colours, guide = "none") +
   scale_x_continuous(breaks = seq(0, 50, 10)) +
   scale_y_continuous(breaks = seq(8, 28, 4), expand = expansion(mult = c(0.08, 0.25))) +
-  labs(title = panel_label(4, "Distance"), subtitle = "Mean (ppb) by km to the channel", x = NULL, y = NULL) +
+  labs(title = panel_label(2, "Distance"), subtitle = "Mean (ppb) by km to the channel", x = NULL, y = NULL) +
   theme_paper()
 
 no2_figure <- tagged_figure(
-  list(no2_year_panel, no2_typical_year_panel, no2_standard_panel, no2_gradient_panel),
+  list(no2_year_panel, no2_gradient_panel),
   bind_rows(
     group_key("NO2"),
-    tibble(mark = "point", colour = chart_ink[["primary"]], label = "(d) Open marker: four of five years", shape = 1, row = 1)
+    tibble(mark = "point", colour = chart_ink[["primary"]], label = "(b) Open marker: four of five years", shape = 1, row = 1)
   ),
   source_note = sprintf(
     str_c(
       "Source: EPA AQS daily data, %s to %s, five-year NO2 sites. Daily peak: highest 1-hour value. ",
-      "(d) Houston sites; shaded: %s from the channel."
+      "(b) Houston sites; shaded: %s from the channel."
     ),
     min(study_years), max(study_years), transition_band
   )
 )
 
-no2_figure_path <- save_figure(no2_figure, "2b.03_no2.png", 5.6)
+no2_figure_path <- save_figure(no2_figure, "2b.03_no2.png", 3.2)
 
 no2_site_years <- no2_site_year_means %>%
   filter(site_set == "Main") %>%
@@ -1331,20 +1147,6 @@ pm25_by_group <- pm25_statistics %>%
   summarise(n_sites = n(), median_value = median(value_rounded), n_above = sum(is_above), .by = c(site_set, standard, site_group, year)) %>%
   arrange(site_set, standard, site_group, year)
 
-pm25_by_group %>%
-  filter(site_set == "Main", standard == "Annual") %>%
-  mutate(cell = sprintf("%.1f (%d/%d)", median_value, n_above, n_sites)) %>%
-  select(site_group, year, cell) %>%
-  pivot_wider(names_from = year, values_from = cell) %>%
-  print()
-
-pm25_check_summary <- pm25_by_group %>%
-  filter(standard == "Annual") %>%
-  summarise(five_year_annual = round(mean(median_value), 2), .by = c(site_set, site_group)) %>%
-  pivot_wider(names_from = site_group, values_from = five_year_annual)
-
-print(pm25_check_summary, width = Inf)
-
 main_annual <- pm25_statistics %>%
   filter(site_set == "Main", standard == "Annual")
 
@@ -1368,60 +1170,6 @@ stopifnot(
   "The four-year set gives 4, 3 and 5 PM2.5 sites" = identical(four_year_sites_per_group$n, c(4L, 3L, 5L))
 )
 
-# days over the 24-hr level (rounded to whole µg/m³) by day class, and the dates that hold most of them
-pm25_high_days <- pm25_days %>%
-  filter(round_half_up(value, 0) > pm25_daily_level)
-
-pm25_high_by_class <- pm25_high_days %>%
-  count(site_group, event_class, name = "n_site_days") %>%
-  complete(site_group, event_class, fill = list(n_site_days = 0L))
-
-print(pm25_high_by_class)
-
-pm25_high_dates <- pm25_high_days %>%
-  count(date_local, event_name, name = "n_sites", sort = TRUE)
-
-print(head(pm25_high_dates, 8))
-
-top_five_date_days <- sum(head(pm25_high_dates$n_sites, 5))
-
-stopifnot("Five dates hold at least half of the site-days above 35 µg/m³" = top_five_date_days >= nrow(pm25_high_days) / 2)
-
-pm25_site_calendar_months <- daily_case_study_months %>%
-  filter(pollutant == "PM2.5", is_complete) %>%
-  summarise(
-    n_years = n(),
-    mean_value = mean(mean_value),
-    mean_ordinary = mean(mean_ordinary, na.rm = TRUE),
-    .by = c(pollutant, site_group, site_id, month)
-  ) %>%
-  mutate(mean_ordinary = if_else(is.nan(mean_ordinary), NA_real_, mean_ordinary))
-
-pm25_monthly_profile <- monthly_profile(pm25_site_calendar_months, c("pollutant", "site_group"))
-
-pm25_peak_months <- pm25_monthly_profile %>%
-  slice_max(median_value, n = 1, by = site_group, with_ties = FALSE)
-
-print(pm25_peak_months)
-
-stopifnot("Every group peaks from May to July" = all(pm25_peak_months$month %in% c("May", "Jun", "Jul")))
-
-# deer park #2 changed instruments on 2023-03-17 and 2023-07-06. houston east (kept one) goes up over the same months,
-# so the middle period gets compared with it before reading a step into it
-instrument_periods <- daily_case_study %>%
-  filter(pollutant == "PM2.5", local_site_name %in% c("Houston Deer Park #2", "Houston East")) %>%
-  mutate(
-    period = case_when(
-      date_local < ymd("2023-03-17") ~ "1. Before 2023-03-17",
-      date_local < ymd("2023-07-06") ~ "2. 2023-03-17 to 07-05",
-      .default = "3. From 2023-07-06"
-    )
-  ) %>%
-  summarise(mean_ugm3 = round(mean(value), 2), n_days = n(), .by = c(local_site_name, period)) %>%
-  arrange(local_site_name, period)
-
-print(instrument_periods)
-
 pm25_houston_sites <- bind_rows(pm25_days, pm25_four_year_days) %>%
   filter(region == "Houston") %>%
   summarise(
@@ -1440,8 +1188,6 @@ pm25_gradient <- bind_rows(
   spearman_test(pm25_houston_sites$km_to_channel, pm25_houston_sites$mean_ugm3) %>%
     mutate(site_set = "With 4-year sites", n_sites = nrow(pm25_houston_sites))
 )
-
-print(pm25_gradient)
 
 stopifnot("Four five-year and seven in all Houston PM2.5 sites in the gradient" = nrow(five_year_houston_pm25) == 4 && nrow(pm25_houston_sites) == 7)
 
@@ -1468,43 +1214,6 @@ pm25_annual_panel <- ggplot(main_pm25_annual, aes(year, median_value, colour = s
   labs(title = panel_label(1, "Annual mean"), subtitle = "Median site (µg/m³); dashed line 9.0", x = NULL, y = NULL) +
   theme_paper()
 
-pm25_typical_year_panel <- ggplot(pm25_monthly_profile, aes(month, median_value, colour = site_group, group = site_group)) +
-  geom_line(linewidth = 0.7) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_x_discrete(labels = \(x) str_sub(x, 1, 1)) +
-  labs(title = panel_label(2, "Typical year"), subtitle = "Monthly mean of daily means (µg/m³)", x = NULL, y = NULL) +
-  theme_paper()
-
-day_class_labels <- c(None = "Ordinary", Event = "Event", Fireworks = "Fireworks")
-
-pm25_high_plot <- pm25_high_by_class %>%
-  mutate(day_class = factor(day_class_labels[as.character(event_class)], levels = rev(day_class_labels))) %>%
-  mutate(group_label = recode_values(
-    as.character(site_group),
-    from = names(site_group_colours),
-    to = c("Ship Channel", "Houston other", "Dallas-Fort Worth"),
-    unmatched = "error"
-  )) %>%
-  mutate(group_label = factor(group_label, levels = c("Ship Channel", "Houston other", "Dallas-Fort Worth")))
-
-pm25_high_totals <- pm25_high_plot %>%
-  summarise(n_site_days = sum(n_site_days), .by = group_label)
-
-pm25_high_panel <- ggplot(pm25_high_plot, aes(group_label, n_site_days, fill = day_class)) +
-  geom_col(width = 0.5) +
-  geom_text(
-    data = pm25_high_totals, aes(group_label, n_site_days, label = n_site_days), inherit.aes = FALSE, vjust = -0.6,
-    family = chart_fonts[["mono"]], size = chart_sizes[["label"]] / .pt, colour = chart_ink[["secondary"]]
-  ) +
-  scale_fill_manual(
-    values = c(Ordinary = chart_fills[["accent"]], Event = chart_warm[["line"]], Fireworks = chart_fills[["other"]]),
-    guide = "none"
-  ) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
-  labs(title = panel_label(3, "Days above 35"), subtitle = "Site-days above the 24-hour level", x = NULL, y = NULL) +
-  theme_paper() +
-  theme(axis.text.x = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 7))
-
 pm25_gradient_label <- pm25_gradient %>%
   mutate(label = sprintf(
     "%s: Spearman \u03c1 %s, p = %.2f", if_else(site_set == "Five-year sites", "Five-year", "With 4-year"), minus_sign(sprintf("%.2f", rho)), p_value
@@ -1519,30 +1228,22 @@ pm25_gradient_panel <- ggplot(pm25_houston_sites, aes(km_to_channel, mean_ugm3, 
   scale_colour_manual(values = site_group_colours, guide = "none") +
   scale_x_continuous(breaks = seq(0, 40, 10)) +
   scale_y_continuous(expand = expansion(mult = c(0.12, 0.9))) +
-  labs(title = panel_label(4, "Distance"), subtitle = "Mean (µg/m³) by km to the channel", x = NULL, y = NULL) +
+  labs(title = panel_label(2, "Distance"), subtitle = "Mean (µg/m³) by km to the channel", x = NULL, y = NULL) +
   theme_paper()
 
 pm25_figure <- tagged_figure(
-  list(pm25_annual_panel, pm25_typical_year_panel, pm25_high_panel, pm25_gradient_panel),
-  bind_rows(
-    group_key("PM2.5"),
-    tribble(
-      ~mark,    ~colour,                   ~label,                ~shape, ~row,
-      "square", chart_fills[["accent"]],  "(c) Ordinary days",   16,     2,
-      "square", chart_warm[["line"]],     "(c) Event days",      16,     2,
-      "square", chart_fills[["other"]],   "(c) Fireworks days",  16,     2
-    )
-  ),
+  list(pm25_annual_panel, pm25_gradient_panel),
+  group_key("PM2.5"),
   source_note = sprintf(
     str_c(
       "Source: EPA AQS daily data, %s to %s, five-year PM2.5 sites. Annual mean: the mean of the four quarterly means, rounded to 0.1. ",
-      "(d) Houston sites; open markers have four of five years; shaded: %s from the channel."
+      "(b) Houston sites; open markers have four of five years; shaded: %s from the channel."
     ),
     min(study_years), max(study_years), transition_band
   )
 )
 
-pm25_figure_path <- save_figure(pm25_figure, "2b.04_pm25.png", 5.75)
+pm25_figure_path <- save_figure(pm25_figure, "2b.04_pm25.png", 3.2)
 
 pm25_site_years <- bind_rows(pm25_days, pm25_four_year_days) %>%
   summarise(
@@ -1603,8 +1304,6 @@ replace_own_rows(pm25_dictionary, data_dictionary_path, key = "table", col_types
 # 5-yr SO2 sites: three at the ship channel + croquet in houston other, DFW has none. SO2 is near
 # zero most days so it's read through spike days (daily 1-hr peak at or over 5, 10 or 20 ppb, all above every
 # monitor's 2 ppb detection limit) and never through a mean
-so2_level <- naaqs$level[naaqs$pollutant == "SO2"]
-
 so2_spike_ppb <- c(5, 10, 20)
 
 so2_days <- daily_case_study %>%
@@ -1628,18 +1327,9 @@ so2_spikes_by_site <- so2_days %>%
     .by = c(site_group, site_id, local_site_name, year)
   )
 
-so2_spikes_by_site %>%
-  select(local_site_name, year, n_days_ge5, n_days_ge10, n_days_ge20) %>%
-  pivot_longer(starts_with("n_days"), names_to = "threshold", values_to = "n_days") %>%
-  pivot_wider(names_from = year, values_from = n_days) %>%
-  arrange(threshold, local_site_name) %>%
-  print(n = Inf)
-
 so2_site_totals <- so2_spikes_by_site %>%
   summarise(n_spike_days = sum(n_days_ge5), .by = c(site_group, site_id, local_site_name)) %>%
   arrange(desc(n_spike_days))
-
-print(so2_site_totals)
 
 so2_site_sets <- site_set_versions(so2_days)
 
@@ -1647,12 +1337,6 @@ so2_by_group <- so2_site_sets %>%
   summarise(n_spike_days = sum(is_spike), n_site_days = n(), .by = c(site_set, site_group, site_id, year)) %>%
   summarise(n_sites = n(), n_site_days = sum(n_site_days), spike_days_per_site = mean(n_spike_days), .by = c(site_set, site_group, year)) %>%
   arrange(site_set, site_group, year)
-
-so2_by_group %>%
-  mutate(spike_days_per_site = round(spike_days_per_site, 1)) %>%
-  select(site_set, site_group, year, spike_days_per_site) %>%
-  pivot_wider(names_from = year, values_from = spike_days_per_site) %>%
-  print(n = Inf)
 
 so2_main_by_year <- so2_by_group %>%
   filter(site_set == "Main") %>%
@@ -1666,8 +1350,6 @@ so2_check_years <- so2_by_group %>%
   pivot_wider(names_from = site_group, values_from = spike_days_per_site) %>%
   summarise(years_croquet_higher = sum(`Houston other` > `Houston Ship Channel`), .by = site_set)
 
-print(so2_check_years)
-
 stopifnot(
   "Park Place and Croquet have the most spike days" =
     setequal(head(so2_site_totals$local_site_name, 2), c("Park Place", "Houston Croquet")),
@@ -1676,59 +1358,18 @@ stopifnot(
   "Every check keeps Croquet above the Ship Channel average in every year" = all(so2_check_years$years_croquet_higher == length(study_years))
 )
 
-so2_seasons <- so2_days %>%
-  filter(is_full_season) %>%
-  summarise(pct_spike_days = 100 * mean(is_spike), .by = c(site_group, local_site_name, season))
-
-so2_seasons %>%
-  mutate(pct_spike_days = round(pct_spike_days, 1)) %>%
-  pivot_wider(names_from = season, values_from = pct_spike_days) %>%
-  print()
-
-croquet_top_season <- so2_seasons %>%
-  filter(local_site_name == "Houston Croquet") %>%
-  slice_max(pct_spike_days, n = 1, with_ties = FALSE)
-
-stopifnot("Croquet spikes most in summer" = croquet_top_season$season == "Summer")
-
-# weekdays vs weekends, following up 2a's weekend drop at the ship channel (mon-fri vs
-# sat + sun, all months)
-so2_weekend <- so2_days %>%
-  summarise(
-    pct_spike_weekday = round(100 * mean(is_spike[!is_weekend]), 1),
-    pct_spike_weekend = round(100 * mean(is_spike[is_weekend]), 1),
-    .by = c(site_group, local_site_name)
-  )
-
-print(so2_weekend)
-
 so2_p99 <- naaqs_statistics(so2_days, naaqs, naaqs_ranks, percentile_ranks) %>%
   left_join(distinct(so2_days, site_id, site_group, local_site_name), by = "site_id", relationship = "many-to-one")
 
-so2_days_above_level <- so2_days %>%
-  filter(round_half_up(value, 0) > so2_level) %>%
-  select(local_site_name, date_local, value)
-
-print(so2_days_above_level)
-
 stopifnot(
   "One 99th-percentile value per five-year site-year" = nrow(so2_p99) == 4 * length(study_years),
-  "No site-year is above the 75 ppb standard" = !any(so2_p99$is_above),
-  "Only one day is above 75 ppb" = nrow(so2_days_above_level) == 1
+  "No site-year is above the 75 ppb standard" = !any(so2_p99$is_above)
 )
 
 # clinton's baseline drifts low (phase 1): share of its days peaking under the 2 ppb MDL, by year
 so2_low_days <- so2_days %>%
   summarise(pct_below_2_ppb = round(100 * mean(value < 2), 1), pct_below_zero = round(100 * mean(value < 0), 1), .by = c(local_site_name, year)) %>%
   arrange(local_site_name, year)
-
-print(so2_low_days, n = Inf)
-
-so2_event_spikes <- so2_days %>%
-  filter(is_spike, event_class != "None") %>%
-  nrow()
-
-cat("SO2 spike days on event days:", so2_event_spikes, "\n")
 
 so2_short_names <- so2_site_totals %>%
   mutate(short_name = short_site_name(local_site_name)) %>%
@@ -1770,58 +1411,9 @@ so2_year_panel <- ggplot(main_so2_by_group, aes(year, spike_days_per_site, colou
   labs(title = panel_label(2, "By year"), subtitle = "Spike days per site", x = NULL, y = NULL) +
   theme_paper()
 
-so2_season_by_group <- so2_days %>%
-  filter(is_full_season) %>%
-  summarise(pct_spike_days = 100 * mean(is_spike), .by = c(site_group, season))
-
-so2_season_panel <- ggplot(so2_season_by_group, aes(season, pct_spike_days, colour = site_group, group = site_group)) +
-  geom_line(linewidth = 0.7) +
-  geom_point(aes(shape = site_group), size = 1.5) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_shape_manual(values = site_group_shapes, guide = "none") +
-  scale_y_continuous(limits = c(0, 15), breaks = seq(0, 15, 5), labels = label_number(suffix = "%"), expand = expansion(mult = c(0, 0.04))) +
-  labs(title = panel_label(3, "Season"), subtitle = "Share of days that spike", x = NULL, y = NULL) +
-  theme_paper()
-
-# one box per site from its five yearly 99th-percentile days, in the same site order as panel (a)
-so2_standard_boxes <- so2_p99 %>%
-  mutate(short_name = factor(short_site_name(local_site_name), levels = levels(so2_short_names$short_name))) %>%
-  box_stats("value_rounded", c("site_group", "short_name"))
-
-stopifnot(
-  "One SO2 standard box per site, each from all five years" =
-    nrow(so2_standard_boxes) == 4 && all(so2_standard_boxes$n_values == length(study_years)) && !anyNA(so2_standard_boxes$short_name)
-)
-
-so2_standard_panel <- ggplot(so2_standard_boxes, aes(y = short_name, colour = site_group, fill = site_group)) +
-  geom_box_whisker(horizontal = TRUE, width = 0.5) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_fill_manual(values = alpha(site_group_colours, box_fill_alpha), guide = "none") +
-  scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) +
-  labs(
-    title = panel_label(4, "Standard"),
-    subtitle = "99th-percentile day, one per year (ppb)",
-    caption = sprintf("Every site-year sits well under the %d ppb standard", so2_level),
-    x = NULL,
-    y = NULL
-  ) +
-  theme_paper() +
-  theme(
-    panel.grid.major.y = element_blank(),
-    panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 7.5),
-    plot.caption = panel_note_text
-  )
-
 so2_figure <- tagged_figure(
-  list(so2_total_panel, so2_year_panel, so2_season_panel, so2_standard_panel),
-  bind_rows(
-    group_key("SO2"),
-    tibble(
-      mark = "box", colour = chart_ink[["secondary"]], shape = 16, row = 2,
-      label = "(d) A site's five years: box holds the middle half, line is the median year, whiskers 10th to 90th percentile"
-    )
-  ),
+  list(so2_total_panel, so2_year_panel),
+  group_key("SO2"),
   source_note = sprintf(
     str_c(
       "Source: EPA AQS daily data, %s to %s, five-year SO2 sites; Dallas-Fort Worth has none. Spike: a daily 1-hour peak at or above 5 ppb. ",
@@ -1829,10 +1421,10 @@ so2_figure <- tagged_figure(
     ),
     min(study_years), max(study_years)
   ),
-  free_panels = c(1, 4)
+  free_panels = 1
 )
 
-so2_figure_path <- save_figure(so2_figure, "2b.05_so2.png", 5.4)
+so2_figure_path <- save_figure(so2_figure, "2b.05_so2.png", 3.0)
 
 so2_site_years <- so2_spikes_by_site %>%
   left_join(select(so2_p99, site_id, year, p99_ppb = value_rounded, is_above_standard = is_above), by = c("site_id", "year"),
@@ -1874,247 +1466,7 @@ replace_own_rows(so2_dictionary, data_dictionary_path, key = "table", col_types 
 
 
 
-# 6. EVENTS: URI AND BERYL ----
-# both events cut power across houston. 2 questions: how many 5-yr monitors kept reporting, and how levels moved
-# vs normal. normal = same calendar dates in the other 4 study years at the same sites, the week before is
-# kept as a check. SO2 is near zero so its ratios don't mean much, it only shows up in the reporting counts
-event_windows <- read_events() %>%
-  filter(state_code == "48", event_name %in% case_study_events) %>%
-  summarise(start_date = min(start_date), end_date = max(end_date), .by = event_name) %>%
-  mutate(event_name = factor(event_name, levels = case_study_events))
-
-near_road_check_id <- "48-201-1052"
-
-stopifnot(
-  "Both events have one window in Texas" = nrow(event_windows) == 2,
-  "Houston North Loop is a near-road site in the data" =
-    near_road_check_id %in% near_road_ids && near_road_check_id %in% daily_case_study$site_id
-)
-
-five_year_monitors <- daily_case_study %>%
-  filter(is_five_year) %>%
-  distinct(site_group, pollutant, site_id)
-
-monitors_per_group <- five_year_monitors %>%
-  count(site_group, name = "n_monitors")
-
-event_reporting <- bind_rows(lapply(seq_len(nrow(event_windows)), \(i) {
-  window <- event_windows[i, ]
-  daily_case_study %>%
-    filter(is_five_year, between(date_local, window$start_date - 7, window$end_date + 7)) %>%
-    distinct(site_group, pollutant, site_id, date_local) %>%
-    count(site_group, date_local, name = "n_reporting") %>%
-    complete(site_group, date_local = seq(window$start_date - 7, window$end_date + 7, by = "day"), fill = list(n_reporting = 0L)) %>%
-    mutate(event_name = window$event_name, in_window = between(date_local, window$start_date, window$end_date))
-})) %>%
-  left_join(monitors_per_group, by = "site_group", relationship = "many-to-one") %>%
-  mutate(pct_reporting = 100 * n_reporting / n_monitors)
-
-event_reporting_summary <- event_reporting %>%
-  summarise(lowest_pct = round(min(pct_reporting), 1), pct_reporting = round(mean(pct_reporting), 1), .by = c(event_name, site_group, in_window)) %>%
-  arrange(event_name, site_group, desc(in_window))
-
-print(event_reporting_summary)
-
-houston_lowest_days <- bind_rows(lapply(seq_len(nrow(event_windows)), \(i) {
-  window <- event_windows[i, ]
-  daily_case_study %>%
-    filter(is_five_year, region == "Houston", between(date_local, window$start_date, window$end_date)) %>%
-    mutate(pollutant = droplevels(pollutant)) %>%
-    count(pollutant, date_local, name = "n_sites") %>%
-    complete(pollutant, date_local = seq(window$start_date, window$end_date, by = "day"), fill = list(n_sites = 0L)) %>%
-    mutate(event_name = window$event_name)
-})) %>%
-  slice_min(n_sites, n = 1, by = c(event_name, pollutant), with_ties = FALSE)
-
-print(houston_lowest_days)
-
-# levels vs normal per group and gas (no SO2), with near-road north loop NO2 as its own row
-level_days <- daily_case_study %>%
-  filter(pollutant != "SO2", is_five_year | (site_id == near_road_check_id & pollutant == "NO2")) %>%
-  mutate(
-    level_group = if_else(
-      site_id == near_road_check_id & pollutant == "NO2", "North Loop (near-road)", as.character(site_group)
-    )
-  ) %>%
-  mutate(month_day = format(date_local, "%m-%d"))
-
-event_levels <- bind_rows(lapply(seq_len(nrow(event_windows)), \(i) {
-  window <- event_windows[i, ]
-  window_days <- format(seq(window$start_date, window$end_date, by = "day"), "%m-%d")
-  event_year <- year(window$start_date)
-  event_days <- level_days %>%
-    filter(between(date_local, window$start_date, window$end_date))
-  normal_days <- level_days %>%
-    filter(month_day %in% window_days, year != event_year)
-  week_before_days <- level_days %>%
-    filter(between(date_local, window$start_date - 7, window$start_date - 1))
-  n_window_days <- length(window_days)
-  event_days %>%
-    summarise(
-      n_event_site_days = n(),
-      median_sites_per_day = median(c(tabulate(as.integer(factor(date_local))), rep(0, n_window_days - n_distinct(date_local)))),
-      median_event = median(value),
-      .by = c(level_group, pollutant)
-    ) %>%
-    left_join(summarise(normal_days, median_normal = median(value), .by = c(level_group, pollutant)), by = c("level_group", "pollutant")) %>%
-    left_join(
-      summarise(week_before_days, median_week_before = median(value), .by = c(level_group, pollutant)),
-      by = c("level_group", "pollutant")
-    ) %>%
-    mutate(event_name = window$event_name)
-})) %>%
-  mutate(ratio_normal = median_event / median_normal) %>%
-  mutate(ratio_week_before = median_event / median_week_before) %>%
-  mutate(is_thin = median_sites_per_day <= 1) %>%
-  arrange(event_name, pollutant, level_group)
-
-event_levels %>%
-  mutate(across(c(ratio_normal, ratio_week_before), \(x) round(x, 2))) %>%
-  select(event_name, pollutant, level_group, n_event_site_days, median_sites_per_day, ratio_normal, ratio_week_before, is_thin) %>%
-  print(n = Inf, width = Inf)
-
-group_ratio <- function(event, gas, groups) {
-  event_levels$ratio_normal[event_levels$event_name == event & event_levels$pollutant == gas & event_levels$level_group %in% groups]
-}
-
-uri_pm25 <- group_ratio("Winter Storm Uri", "PM2.5", names(site_group_colours))
-
-uri_houston_no2 <- group_ratio("Winter Storm Uri", "NO2", c("Houston Ship Channel", "Houston other"))
-
-beryl_houston_no2 <- group_ratio("Hurricane Beryl", "NO2", c("Houston Ship Channel", "Houston other"))
-
-ship_channel_beryl_reporting <- event_reporting_summary %>%
-  filter(event_name == "Hurricane Beryl", site_group == "Houston Ship Channel", in_window) %>%
-  pull(pct_reporting)
-
-stopifnot(
-  "Fewer than half of the Ship Channel monitors reported during Beryl" = ship_channel_beryl_reporting < 50,
-  "Dallas-Fort Worth kept reporting through Beryl" =
-    event_reporting_summary$pct_reporting[event_reporting_summary$event_name == "Hurricane Beryl" &
-      event_reporting_summary$site_group == "Dallas-Fort Worth" & event_reporting_summary$in_window] >= 90,
-  "PM2.5 rose above normal in every group during Uri" = all(uri_pm25 > 1),
-  "Houston NO2 fell below normal during Uri" = all(uri_houston_no2 < 1),
-  "Houston NO2 rose above normal during Beryl" = all(beryl_houston_no2 > 1)
-)
-
-reporting_panel <- function(event, kicker) {
-  window <- filter(event_windows, event_name == event)
-  ggplot(filter(event_reporting, event_name == event), aes(date_local, pct_reporting, colour = site_group)) +
-    annotate("rect", xmin = window$start_date - 0.5, xmax = window$end_date + 0.5, ymin = -Inf, ymax = Inf, fill = chart_warm[["band"]]) +
-    geom_line(linewidth = 0.7) +
-    scale_colour_manual(values = site_group_colours, guide = "none") +
-    scale_x_date(date_breaks = "1 week", labels = \(x) str_c(month.abb[month(x)], " ", day(x))) +
-    scale_y_continuous(limits = c(0, 100), labels = label_number(suffix = "%")) +
-    labs(title = kicker, subtitle = "Five-year monitors reporting each day", x = NULL, y = NULL) +
-    theme_paper()
-}
-
-level_colours <- c(site_group_colours, "North Loop (near-road)" = chart_ink[["primary"]])
-
-level_marker <- function(level_group, is_thin) {
-  solid <- c(site_group_shapes, "North Loop (near-road)" = 18)
-  open <- c(site_group_open_shapes, "North Loop (near-road)" = 5)
-  unname(if_else(is_thin, open[as.character(level_group)], solid[as.character(level_group)]))
-}
-
-level_panel <- function(event, kicker) {
-  panel_data <- event_levels %>%
-    filter(event_name == event) %>%
-    mutate(gas_index = match(pollutant, c("NO2", "Ozone", "PM2.5"))) %>%
-    mutate(offset = match(level_group, names(level_colours)) - 2.5) %>%
-    mutate(y = gas_index + 0.16 * offset)
-  ggplot(panel_data, aes(ratio_normal, y, colour = level_group)) +
-    geom_vline(xintercept = 1, colour = chart_ink[["axis"]], linewidth = 0.4) +
-    geom_point(aes(shape = level_marker(level_group, is_thin)), size = 2, stroke = 0.9) +
-    scale_shape_identity() +
-    scale_colour_manual(values = level_colours, guide = "none") +
-    scale_x_continuous(trans = "log2", limits = c(0.5, 3.2), breaks = c(0.5, 1, 2), labels = c("0.5\u00d7", "1\u00d7", "2\u00d7")) +
-    scale_y_continuous(breaks = 1:3, labels = pretty_text(c("NO2", "Ozone", "PM2.5")), expand = expansion(add = 0.4)) +
-    labs(title = kicker, subtitle = "Median during the event against normal", x = NULL, y = NULL) +
-    theme_paper() +
-    theme(
-      panel.grid.major.y = element_blank(),
-      panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-      axis.text.y = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]])
-    )
-}
-
-events_monitor_note <- monitors_per_group %>%
-  mutate(label = str_c(group_short_names[as.character(site_group)], " ", n_monitors)) %>%
-  pull(label) %>%
-  str_flatten(collapse = ", ")
-
-events_figure <- tagged_figure(
-  list(
-    reporting_panel("Winter Storm Uri", panel_label(1, "Uri: monitors")),
-    level_panel("Winter Storm Uri", panel_label(2, "Uri: levels")),
-    reporting_panel("Hurricane Beryl", panel_label(3, "Beryl: monitors")),
-    level_panel("Hurricane Beryl", panel_label(4, "Beryl: levels"))
-  ),
-  tribble(
-    ~mark,    ~colour,                                     ~label,                            ~shape, ~row,
-    "range",  site_group_colours[["Houston Ship Channel"]], "Ship Channel",                    16,     1,
-    "range",  site_group_colours[["Houston other"]],        "Houston other",                   15,     1,
-    "range",  site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth",               17,     1,
-    "square", chart_warm[["band"]],                         "Event window",                    16,     1,
-    "point",  chart_ink[["primary"]],                       "North Loop NO2 (near-road)",      18,     2,
-    "point",  chart_ink[["primary"]],                       "Open marker: one site or none on most days", 1, 2
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS daily data; five-year monitors (site and gas): %s. Shaded: the events.csv window. Normal: the same dates in the ",
-      "other four years. SO2 sits near zero and is left out of (b) and (d)."
-    ),
-    events_monitor_note
-  )
-)
-
-events_figure_path <- save_figure(events_figure, "2b.06_events.png", 5.6)
-
-event_records <- list(
-  case_study_event_reporting = event_reporting %>%
-    mutate(pct_reporting = round(pct_reporting, 1)) %>%
-    select(event_name, site_group, date_local, in_window, n_monitors, n_reporting, pct_reporting),
-  case_study_event_levels = event_levels %>%
-    mutate(across(c(median_event, median_normal, median_week_before, ratio_normal, ratio_week_before), \(x) round(x, 4))) %>%
-    select(
-      event_name, pollutant, level_group, n_event_site_days, median_sites_per_day, is_thin,
-      median_event, median_normal, ratio_normal, median_week_before, ratio_week_before
-    )
-)
-
-save_records(event_records, records_dir)
-
-event_dictionary <- tribble(
-  ~table,                       ~column,                ~description,
-  "case_study_event_reporting", "event_name",           "Winter Storm Uri or Hurricane Beryl",
-  "case_study_event_reporting", "site_group",           "Case-study group",
-  "case_study_event_reporting", "date_local",           "Day, from a week before the event window to a week after",
-  "case_study_event_reporting", "in_window",            "TRUE inside the events.csv window",
-  "case_study_event_reporting", "n_monitors",           "Five-year monitors (site and gas) in the group",
-  "case_study_event_reporting", "n_reporting",          "Monitors with a value that day",
-  "case_study_event_reporting", "pct_reporting",        "Share of the group's monitors reporting that day",
-  "case_study_event_levels",    "event_name",           "Winter Storm Uri or Hurricane Beryl",
-  "case_study_event_levels",    "pollutant",            "PM2.5, Ozone or NO2 (SO2 left out, near zero)",
-  "case_study_event_levels",    "level_group",          "Case-study group, or North Loop (near-road) for NO2",
-  "case_study_event_levels",    "n_event_site_days",    "Site-days with data inside the window",
-  "case_study_event_levels",    "median_sites_per_day", "Median number of sites reporting per event day",
-  "case_study_event_levels",    "is_thin",              "TRUE when one site or none reported on most event days",
-  "case_study_event_levels",    "median_event",         "Median daily value inside the window (PM2.5 µg/m³, ozone ppm, NO2 ppb)",
-  "case_study_event_levels",    "median_normal",        "Median on the same calendar dates in the other four study years",
-  "case_study_event_levels",    "ratio_normal",         "median_event divided by median_normal",
-  "case_study_event_levels",    "median_week_before",   "Median over the seven days before the window",
-  "case_study_event_levels",    "ratio_week_before",    "median_event divided by median_week_before"
-)
-
-event_dictionary <- document_tables(event_records, event_dictionary)
-
-replace_own_rows(event_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
-
-
-
-# 7. PAIRED SAME-DAY DIFFERENCES ----
+# 6. PAIRED SAME-DAY DIFFERENCES ----
 # the main test. each group's daily value = mean of its 5-yr sites reporting that day, and the difference between
 # 2 groups on the same day cancels most of the weather they share. ozone's in ppb here so the gases share a scale
 paired_columns <- c(
@@ -2331,18 +1683,6 @@ forest_theme <- theme(
   axis.text.y = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]])
 )
 
-check_labels <- c(
-  "Main" = "Main",
-  "Without the transition band" = "No transition band",
-  "Memo-list groups" = "Memo-list groups",
-  "Without days after method changes" = "No method-change days",
-  "Without whole-site checks" = "No near-road PM2.5",
-  "Without Deer Park #2 after its move" = "No Deer Park #2 move",
-  "Without event and fireworks days" = "No event days",
-  "With 4-year sites" = "With 4-year sites",
-  "At least half of each group's sites" = "Half the sites or more"
-)
-
 # box = how single days spread, the line inside is the median day
 paired_box_layers <- function(horizontal = FALSE) {
   list(
@@ -2409,7 +1749,7 @@ paired_figure <- tagged_figure(
   free_panels = 1
 )
 
-paired_figure_path <- save_figure(paired_figure, "2b.07_paired.png", 6.2)
+paired_figure_path <- save_figure(paired_figure, "2b.06_paired.png", 6.2)
 
 year_plot <- paired_plot_rows %>%
   filter(site_set == "Main", period_type == "Year", contrast == contrast_levels[1], pollutant %in% c("NO2", "Ozone")) %>%
@@ -2426,7 +1766,7 @@ year_panel <- ggplot(year_plot, aes(period, colour = pollutant, fill = pollutant
 
 year_figure <- tagged_figure(list(year_panel), paired_key, source_note = paired_note, ncol = 1)
 
-year_figure_path <- save_figure(year_figure, "2b.09_paired_years.png", 3.1)
+year_figure_path <- save_figure(year_figure, "2b.07_paired_years.png", 3.1)
 
 paired_records <- list(
   case_study_paired_differences = paired_results %>%
@@ -2437,7 +1777,7 @@ save_records(paired_records, records_dir)
 
 paired_dictionary <- tribble(
   ~table,                          ~column,               ~description,
-  "case_study_paired_differences", "site_set",            "Main or the check applied (as in sections 2 to 6, plus half the sites or more)",
+  "case_study_paired_differences", "site_set",            "Main or the check applied (as in sections 2 to 5, plus half the sites or more)",
   "case_study_paired_differences", "contrast",            "Ship Channel minus Houston other, or Houston (all Houston sites) minus Dallas-Fort Worth",
   "case_study_paired_differences", "pollutant",           "PM2.5, Ozone, NO2 or SO2 (no Dallas-Fort Worth SO2)",
   "case_study_paired_differences", "period_type",         "Overall, Season or Year",
@@ -2456,9 +1796,9 @@ replace_own_rows(paired_dictionary, data_dictionary_path, key = "table", col_typ
 
 
 
-# 8. VALIDATE AND SAVE ----
-# main ranges rerun with a 2nd seed, every run side by side per gas, a table of the numbers the report quotes,
-# and a final observed / expected / passed table saved as a CSV
+# 7. VALIDATE AND SAVE ----
+# main ranges rerun with a 2nd seed, every run tallied per gas, and a final observed / expected / passed table
+# saved as a CSV
 set.seed(bootstrap_check_seed)
 
 seed_check <- main_differences %>%
@@ -2523,7 +1863,7 @@ so2_main_difference <- run_results %>%
   pull(median_difference)
 
 stopifnot(
-  "No run reverses a main result with a range clear of zero, so grey in figure 2B.8 means the range includes zero" =
+  "No run reverses a main result with a range clear of zero" =
     all(check_tally$n_holding + check_tally$n_crossing_zero == check_tally$n_runs),
   "Ship Channel NO2 stays higher in every run" = no2_tally$main_sign > 0 && no2_tally$n_holding == no2_tally$n_runs,
   "Ship Channel SO2 stays higher in every run" = so2_tally$main_sign > 0 && so2_tally$n_holding == so2_tally$n_runs,
@@ -2536,62 +1876,7 @@ stopifnot(
     seed_verdict_changes == "PM2.5, Ship Channel minus Houston other"
 )
 
-run_plot <- run_results %>%
-  filter(contrast == contrast_levels[1]) %>%
-  mutate(check = factor(check_labels[as.character(site_set)], levels = rev(check_labels)))
-
-run_colours <- c("TRUE" = chart_fills[["accent"]], "FALSE" = chart_ink[["muted"]])
-
-run_panel <- function(gas, number) {
-  tally <- tally_for(contrast_levels[1], gas)
-  gas_runs <- filter(run_plot, pollutant == gas)
-  main_value <- gas_runs$median_difference[gas_runs$site_set == "Main"]
-  ggplot(gas_runs, aes(median_difference, check, colour = as.character(holds))) +
-    geom_vline(xintercept = 0, colour = chart_ink[["axis"]], linewidth = 0.4) +
-    geom_vline(xintercept = main_value, colour = chart_fills[["accent"]], linewidth = 0.3, linetype = "22") +
-    geom_point(size = 2) +
-    scale_colour_manual(values = run_colours, guide = "none") +
-    scale_x_continuous(breaks = breaks_pretty(n = 3), labels = label_number(style_negative = "minus")) +
-    scale_y_discrete(drop = FALSE) +
-    labs(
-      title = panel_label(number, gas),
-      subtitle = sprintf("%s in %d of %d runs", if_else(tally$main_sign > 0, "Higher", "Lower"), tally$n_holding, tally$n_runs),
-      x = NULL,
-      y = NULL
-    ) +
-    theme_paper() +
-    forest_theme
-}
-
-no2_run_panel <- run_panel("NO2", 1)
-
-ozone_run_panel <- run_panel("Ozone", 2)
-
-so2_run_panel <- run_panel("SO2", 3)
-
-pm25_run_panel <- run_panel("PM2.5", 4)
-
-runs_figure <- tagged_figure(
-  list(no2_run_panel, ozone_run_panel, so2_run_panel, pm25_run_panel),
-  tribble(
-    ~mark,    ~colour,                 ~label,
-    "point",  run_colours[["TRUE"]],   "Holds: same sign as the main result, 95% range clear of zero",
-    "point",  run_colours[["FALSE"]],  "95% range includes zero",
-    "dashed", chart_fills[["accent"]], "Main result"
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS daily data, %s to %s, five-year sites; Ship Channel minus Houston other, median same-day difference. A run is the ",
-      "main site set or one check. 95%% ranges: %s resamples of %d-day blocks. Empty rows: the check does not apply or changes nothing."
-    ),
-    min(study_years), max(study_years), comma(bootstrap_reps), bootstrap_block_days
-  )
-)
-
-runs_figure_path <- save_figure(runs_figure, "2b.08_checks.png", 5.6)
-
-# CSVs for the report: distance gradients from sections 2 to 4, plus one table of the numbers the text quotes,
-# each with its unit, 95% range if there is one, and the record it comes from
+# distance gradients from sections 2 to 4 in one record
 distance_gradients <- bind_rows(
   mutate(ozone_gradient, pollutant = "Ozone", site_set = "Five-year sites"),
   mutate(no2_gradient, pollutant = "NO2", measure = "Five-year mean"),
@@ -2603,114 +1888,30 @@ distance_gradients <- bind_rows(
   mutate(across(c(rho, p_value), \(x) round(x, 3))) %>%
   select(pollutant, measure, site_set, n_sites, rho, p_value)
 
-paired_headline_rows <- main_overall %>%
-  arrange(contrast, pollutant)
-
-headline_rows <- list(
-  tibble(
-    figure = "2B.1", finding = str_c("Houston sites within ", ship_channel_km, " km of the land-cut channel"), subject = "Ship Channel group",
-    value = n_ship_channel_sites, unit = "sites", ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_site_inventory"
-  ),
-  tibble(
-    figure = "2B.2", finding = c("Years with the most ozone exceedance days per site", "Years with the fewest ozone exceedance days per site"),
-    subject = c("Dallas-Fort Worth", "Houston Ship Channel"), value = c(dfw_highest_years, ship_channel_lowest_years),
-    unit = str_c("of ", length(study_years), " years"), ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_ozone_by_group"
-  ),
-  tibble(
-    figure = "2B.3", finding = "Years with the highest NO2", subject = "Houston Ship Channel", value = ship_channel_highest_no2_years,
-    unit = str_c("of ", length(study_years), " years"), ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_no2_by_group"
-  ),
-  tibble(
-    figure = "2B.3", finding = "Ship Channel lead over Houston other in the median site's mean daily NO2 peak",
-    subject = c("Main", "Without days after method changes"), value = c(main_lead, method_check_lead), unit = "ppb",
-    ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_no2_by_group"
-  ),
-  tibble(
-    figure = "2B.3", finding = c("Spearman correlation of Houston NO2 with km to the channel", "p-value of that correlation"),
-    subject = "With 4-year sites", value = unname(unlist(no2_gradient[no2_gradient$site_set == "With 4-year sites", c("rho", "p_value")])),
-    unit = c("rho", "p"), ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_distance_gradients"
-  ),
-  tibble(
-    figure = "2B.4", finding = "Five-year mean of the median site's annual PM2.5", subject = c("Houston other", "Houston Ship Channel"),
-    value = c(houston_other_annual, ship_channel_annual), unit = "µg/m³", ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_pm25_by_group"
-  ),
-  tibble(
-    figure = "2B.5", finding = "Years in which Croquet has more SO2 spike days than the Ship Channel site average", subject = "Croquet",
-    value = croquet_higher_years, unit = str_c("of ", length(study_years), " years"), ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_so2_by_group"
-  ),
-  event_reporting_summary %>%
-    filter(event_name == "Hurricane Beryl", in_window) %>%
-    transmute(
-      figure = "2B.6", finding = "Five-year monitors reporting during Hurricane Beryl, mean over the window", subject = as.character(site_group),
-      value = pct_reporting, unit = "% of monitors", ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_event_reporting"
-    ),
-  tibble(
-    figure = "2B.6", finding = "PM2.5 during Winter Storm Uri against normal", subject = c("Lowest group", "Highest group"),
-    value = range(uri_pm25), unit = "times normal", ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_event_levels"
-  ),
-  paired_headline_rows %>%
-    transmute(
-      figure = "2B.7", finding = str_c("Median same-day difference, ", contrast), subject = as.character(pollutant), value = median_difference,
-      unit = if_else(pollutant == "PM2.5", "µg/m³", "ppb"), ci_low, ci_high, source_table = "case_study_paired_differences"
-    ),
-  check_tally %>%
-    arrange(contrast, pollutant) %>%
-    transmute(
-      figure = "2B.8", finding = str_c("Runs that keep the main sign with a range clear of zero, ", contrast), subject = as.character(pollutant),
-      value = n_holding, unit = str_c("of ", n_runs, " runs"), ci_low = NA_real_, ci_high = NA_real_,
-      source_table = "case_study_paired_differences"
-    )
-)
-
-daily_headlines <- bind_rows(headline_rows) %>%
-  mutate(headline_id = sprintf("D%02d", row_number())) %>%
-  mutate(across(c(value, ci_low, ci_high), \(x) round(x, 2))) %>%
-  select(headline_id, figure, finding, subject, value, unit, ci_low, ci_high, source_table)
-
-print(daily_headlines, n = Inf, width = Inf)
-
-report_records <- list(
-  case_study_distance_gradients = distance_gradients,
-  case_study_daily_headlines = daily_headlines
+gradient_records <- list(
+  case_study_distance_gradients = distance_gradients
 )
 
 stopifnot(
   "Gradients: 3 ozone measures, 2 NO2 and 2 PM2.5 site sets, and one NO2 row per site left out" =
-    nrow(distance_gradients) == 3 + 2 + 2 + nrow(no2_houston_sites),
-  "Every headline has a value" = !anyNA(daily_headlines$value),
-  "Every headline range holds its value" =
-    all(is.na(daily_headlines$ci_low) | (daily_headlines$ci_low <= daily_headlines$value & daily_headlines$value <= daily_headlines$ci_high)),
-  "Every headline names a saved record" =
-    all(daily_headlines$source_table %in% names(c(inventory_records, ozone_records, no2_records, pm25_records, so2_records, event_records,
-      paired_records, report_records)))
+    nrow(distance_gradients) == 3 + 2 + 2 + nrow(no2_houston_sites)
 )
 
-save_records(report_records, records_dir)
+save_records(gradient_records, records_dir)
 
-report_dictionary <- tribble(
+gradient_dictionary <- tribble(
   ~table,                          ~column,        ~description,
   "case_study_distance_gradients", "pollutant",    "Ozone, NO2 or PM2.5",
   "case_study_distance_gradients", "measure",      "Site value set against km to the channel: five-year mean, mean 4th-highest (ozone) or exceedance days (ozone)",
   "case_study_distance_gradients", "site_set",     "Five-year sites, with the 4-year sites added, or with them and one site left out (NO2)",
   "case_study_distance_gradients", "n_sites",      "Houston sites in the test",
   "case_study_distance_gradients", "rho",          "Spearman rank correlation with km to the land-cut channel; below zero means higher nearer the channel",
-  "case_study_distance_gradients", "p_value",      "Two-sided p-value of the Spearman test (normal approximation)",
-  "case_study_daily_headlines",    "headline_id",  "D01 onward, in figure order",
-  "case_study_daily_headlines",    "figure",       "Figure that shows the number",
-  "case_study_daily_headlines",    "finding",      "What the number measures, in plain words",
-  "case_study_daily_headlines",    "subject",      "Group, pollutant, site set or check the number belongs to",
-  "case_study_daily_headlines",    "value",        "The number, rounded to 2 decimals",
-  "case_study_daily_headlines",    "unit",         "Unit of value",
-  "case_study_daily_headlines",    "ci_low",       "Lower end of the 95% range where the record gives one; NA otherwise",
-  "case_study_daily_headlines",    "ci_high",      "Upper end of the 95% range where the record gives one; NA otherwise",
-  "case_study_daily_headlines",    "source_table", "CSV record in data/processed/phase2 the number comes from"
+  "case_study_distance_gradients", "p_value",      "Two-sided p-value of the Spearman test (normal approximation)"
 )
 
-report_dictionary <- document_tables(report_records, report_dictionary)
+gradient_dictionary <- document_tables(gradient_records, gradient_dictionary)
 
-replace_own_rows(report_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
+replace_own_rows(gradient_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
 
 checkpoint_rows_listed <- input_check$rows[input_check$file == "daily_case_study.rds"]
 
@@ -2719,7 +1920,7 @@ duplicate_site_days <- daily_case_study %>%
   filter(n > 1) %>%
   nrow()
 
-houston_group_mismatches <- sum(as.character(houston_group_check$site_group) != houston_group_check$group_from_1c)
+houston_group_mismatches <- sum(as.character(houston_group_check$site_group) != houston_group_check$group_from_1b)
 
 five_year_counts <- site_set_counts %>%
   summarise(counts = str_flatten(main, collapse = "/"), .by = pollutant) %>%
@@ -2756,10 +1957,10 @@ seed_shifts <- sum(seed_check$shift_share > bootstrap_seed_tolerance)
 
 figure_paths <- c(
   sites_figure_path, ozone_figure_path, no2_figure_path, pm25_figure_path,
-  so2_figure_path, events_figure_path, paired_figure_path, runs_figure_path, year_figure_path
+  so2_figure_path, paired_figure_path, year_figure_path
 )
 
-earlier_records <- c(inventory_records, ozone_records, no2_records, pm25_records, so2_records, event_records, paired_records, report_records)
+earlier_records <- c(inventory_records, ozone_records, no2_records, pm25_records, so2_records, paired_records, gradient_records)
 
 documented_tables <- read_csv(data_dictionary_path, col_types = cols(.default = col_character())) %>%
   distinct(table) %>%
@@ -2781,7 +1982,7 @@ count_checks <- tribble(
   ~check,                                                             ~observed,                      ~expected,
   "Site-days in the checkpoint against the manifest",                 nrow(daily_case_study),         checkpoint_rows_listed,
   "Duplicate site-days (gas, site, day)",                             duplicate_site_days,            0,
-  "Houston sites whose group differs from 1c",                        houston_group_mismatches,       0,
+  "Houston sites whose group differs from 1b",                        houston_group_mismatches,       0,
   "Main-set site-days against five-year site-days in the checkpoint", main_set_site_days,             sum(daily_case_study$is_five_year),
   "Runs that lose a group the main set has",                          runs_missing_a_group,           0,
   "Same-day results without a 95% range",                             missing_ranges,                 0,
@@ -2790,7 +1991,7 @@ count_checks <- tribble(
   "Main ranges whose ends move over 10% of their width (second seed)",  seed_shifts,                   0,
   "Runs in which Ship Channel NO2 is not clearly higher",             no2_runs_not_holding,           0,
   "Runs in which Houston minus Dallas-Fort Worth does not hold",      houston_dfw_runs_not_holding,   0,
-  "2b figures on disk",                                               sum(file.exists(figure_paths)), 9,
+  "2b figures on disk",                                               sum(file.exists(figure_paths)), 7,
   "Saved 2b tables without data dictionary rows",                     undocumented_records,           0,
   "Saved 2b tables at or over the GitHub limit",                      records_over_limit,             0
 ) %>%
@@ -2820,7 +2021,7 @@ save_records(validation_records, records_dir)
 
 validation_dictionary <- tribble(
   ~table,                  ~column,    ~description,
-  "case_study_validation", "check",    "What 2b section 8 checks: inputs, site sets, 95% ranges, findings or saved files",
+  "case_study_validation", "check",    "What 2b section 7 checks: inputs, site sets, 95% ranges, findings or saved files",
   "case_study_validation", "observed", "Value found in this run",
   "case_study_validation", "expected", "Value the check requires",
   "case_study_validation", "passed",   "TRUE when observed equals expected; the script stops otherwise"

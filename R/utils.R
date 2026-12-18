@@ -35,7 +35,7 @@ pollutant_levels <- c("PM2.5", "Ozone", "NO2", "SO2", "CO")
 
 
 # CALENDAR COLUMNS ----
-# weekday, weekend + met season from date_local so daily, hourly and weather tables match. winter = dec-feb
+# weekday, weekend + met season from date_local so daily and hourly tables match. winter = dec-feb
 add_calendar_columns <- function(data) {
   data <- data %>%
     mutate(day_of_week = wday(date_local, label = TRUE, week_start = 1, locale = "C"))
@@ -79,8 +79,8 @@ add_calendar_columns <- function(data) {
 
 
 
-# NAAQS STANDARDS (2a AND 2b) ----
-# primary standards in their own units and forms, shared so 2a and 2b screen with the same levels, rounding and ranks.
+# NAAQS STANDARDS (2b AND 3) ----
+# primary standards in their own units and forms. 2b screens with these levels, rounding and ranks, 3 checks its ozone level.
 # each site-year is screened on its own, which isn't an EPA design value (those average 3 yrs). values get
 # rounded per the standard before comparing: ozone truncated to 3 decimals (Appendix U 3(e)), PM2.5 to 0.1
 # and 1 (Appendix N 4.3), NO2 and SO2 to whole ppb (Appendices S 4.2(c) and T 4.1(c)) and CO to whole ppm (50.8(d)),
@@ -149,7 +149,7 @@ truncate_to <- function(x, digits = 0) {
 
 
 
-# NAAQS-FORM VALUES (2a AND 2b) ----
+# NAAQS-FORM VALUES (2b) ----
 # each standard's value per site-year: the ranked daily value for short-term standards and the mean of the
 # quarterly means for annual PM2.5, rounded per the standard and compared with its level. annual PM2.5
 # only keeps site-years with data in all 4 quarters bc appendix N needs every quarter for a complete year.
@@ -271,61 +271,8 @@ split_event_pollutants <- function(events) {
 
 
 
-# DAILY EVENT MEDIANS ----
-# median value per pollutant, area and day inside an event window.
-# PM2.5 uses the daily mean, gases the daily max (both in µg/m³).
-event_medians <- function(data, area_col, areas, pollutants, start, end) {
-  area_col <- match.arg(area_col, c("state_code", "county_id"))
-
-  data %>%
-    filter(
-      between(date_local, ymd(start), ymd(end)),
-      pollutant %in% pollutants
-    ) %>%
-    mutate(
-      county_id = str_sub(site_id, 1, 6),
-      area = .data[[area_col]],
-      value = if_else(pollutant == "PM2.5", mean_ugm3, max_ugm3)
-    ) %>%
-    filter(area %in% areas) %>%
-    group_by(pollutant, area, date_local) %>%
-    summarise(
-      median_value = round(median(value), 1),
-      n_sites = n_distinct(site_id),
-      .groups = "drop"
-    )
-}
-
-event_median_table <- function(data, area_col, areas, pollutants, start, end) {
-  data %>%
-    event_medians(area_col, areas, pollutants, start, end) %>%
-    select(-n_sites) %>%
-    pivot_wider(names_from = area, values_from = median_value) %>%
-    arrange(pollutant, date_local)
-}
-
-
-
-# MONTHLY PROFILES (2a AND 2b) ----
-# typical year from one row per site + calendar month (mean_value, mean_ordinary): median and middle half across
-# sites per month. group_cols adds groups like site_group so the case study and the nation share one rule
-monthly_profile <- function(site_calendar_months, group_cols = "pollutant") {
-  site_calendar_months %>%
-    summarise(
-      n_sites = n(),
-      median_value = median(mean_value),
-      q25_value = quantile(mean_value, 0.25),
-      q75_value = quantile(mean_value, 0.75),
-      median_ordinary = median(mean_ordinary, na.rm = TRUE),
-      .by = all_of(c(group_cols, "month"))
-    ) %>%
-    arrange(across(all_of(c(group_cols, "month"))))
-}
-
-
-
-# HOURLY ZIP FILES (1d AND 1e) ----
-# the 24 cols EPA documents for hourly files (AirData file formats, section 6.2), shared by pollutant + weather files
+# HOURLY ZIP FILES (1c) ----
+# the 24 cols EPA documents for hourly files (AirData file formats, section 6.2)
 aqs_hourly_columns <- c(
   "State Code",
   "County Code",
@@ -558,7 +505,7 @@ manifest_col_types <- cols(
   under_github_limit = col_logical()
 )
 
-# every script that saves stuff shares data_dictionary.csv, and 1a, 1d, 1e and 2a share checkpoint_manifest.csv.
+# every script that saves stuff shares data_dictionary.csv, and 1a, 1c and 2a share checkpoint_manifest.csv.
 # each one only replaces its own rows (matched on key: table or file) and keeps the rest, so rerunning
 # one script never wipes another's rows. replaced rows keep their spot in the file, a script writing for the
 # first time adds its rows at the end. returns the whole updated file
@@ -684,7 +631,7 @@ geom_box_whisker <- function(horizontal = FALSE, width = 0.55, linewidth = 0.35,
 
 # JOURNAL FIGURE STYLE ----
 # journal-style figures: boxed panels tagged a, b etc, a key and a short source line under the
-# panels, no caption since the report text gives each finding. scripts using these set chart_fonts
+# panels, no caption. scripts using these set chart_fonts
 # and the colour palettes above first. needs ggplot2, patchwork and stringr loaded by the calling script
 
 caption_width_points <- 448
@@ -792,8 +739,8 @@ pretty_text <- function(x) str_replace_all(x, c("NO2" = "NO₂", "SO2" = "SO₂"
 minus_sign <- function(x) str_replace(x, "^-", "−")
 
 # panel letter moves out of the title into a bold blue tag on the title line, subtitle goes italic. a figure
-# with one panel gets no letter, and boxed = FALSE leaves round panels like wind roses without a frame
-tag_panel <- function(panel, panel_number, show_tag = TRUE, boxed = TRUE) {
+# with one panel gets no letter
+tag_panel <- function(panel, panel_number, show_tag = TRUE) {
   panel_labs <- get_labs(panel)
   title <- panel_labs$title
   if (show_tag) {
@@ -809,7 +756,7 @@ tag_panel <- function(panel, panel_number, show_tag = TRUE, boxed = TRUE) {
       plot.title.position = "plot",
       plot.title = element_text(size = 8.5, face = "bold", hjust = 0, margin = margin(t = 1, b = 1, l = 12)),
       plot.subtitle = element_text(size = 7, face = "italic", colour = chart_ink[["secondary"]], hjust = 0, margin = margin(b = 3, l = 12)),
-      panel.border = if (boxed) element_rect(colour = "#3A3A3A", linewidth = 0.35, fill = NA) else element_blank()
+      panel.border = element_rect(colour = "#3A3A3A", linewidth = 0.35, fill = NA)
     )
 }
 
@@ -857,13 +804,13 @@ source_points <- 6.5
 
 source_line_points <- 7.8
 
-source_row <- function(note, width_points = caption_width_points) {
+source_row <- function(note) {
   text_width <- \(x) systemfonts::string_width(x, family = chart_fonts[["text"]], size = source_points, res = 72)
   lines <- character(0)
   current <- ""
   for (word in str_split_1(pretty_text(note), " ")) {
     candidate <- if (current == "") word else str_c(current, " ", word)
-    if (current != "" && text_width(candidate) > width_points) {
+    if (current != "" && text_width(candidate) > caption_width_points) {
       lines <- c(lines, current)
       current <- word
     } else {
@@ -884,11 +831,10 @@ source_row <- function(note, width_points = caption_width_points) {
   row
 }
 
-# tagged panels in rows of ncol, then the key if there is one, then the source note. no caption, the report text
-# gives each finding. panels in free_panels keep their own axis widths, widths sets the column widths
-tagged_figure <- function(panels, key = NULL, source_note, ncol = 2, row_weights = NULL, free_panels = integer(0), widths = NULL,
-                          width_points = caption_width_points, boxed = TRUE) {
-  tagged <- lapply(seq_along(panels), \(i) tag_panel(panels[[i]], i, show_tag = length(panels) > 1, boxed = boxed))
+# tagged panels in rows of ncol, then the key if there is one, then the source note, no caption. panels in
+# free_panels keep their own axis widths, widths sets the column widths
+tagged_figure <- function(panels, key = NULL, source_note, ncol = 2, row_weights = NULL, free_panels = integer(0), widths = NULL) {
+  tagged <- lapply(seq_along(panels), \(i) tag_panel(panels[[i]], i, show_tag = length(panels) > 1))
   tagged[free_panels] <- lapply(tagged[free_panels], free)
   n_rows <- ceiling(length(panels) / ncol)
   weights <- if (is.null(row_weights)) rep(1, n_rows) else row_weights
@@ -897,7 +843,7 @@ tagged_figure <- function(panels, key = NULL, source_note, ncol = 2, row_weights
     row_letters <- panel_letters[(r - 1) * ncol + seq_len(ncol)]
     paste(ifelse(is.na(row_letters), "#", row_letters), collapse = "")
   }, character(1))
-  bottom_rows <- list(source_row(source_note, width_points))
+  bottom_rows <- list(source_row(source_note))
   if (!is.null(key)) {
     key$label <- pretty_text(key$label)
     bottom_rows <- c(list(figure_key(key)), bottom_rows)
@@ -909,7 +855,7 @@ tagged_figure <- function(panels, key = NULL, source_note, ncol = 2, row_weights
     plot_annotation(theme = theme(plot.margin = margin(8, 8, 6, 8), plot.background = element_rect(fill = "white", colour = NA)))
 }
 
-# saves at the report text width and checks the write, ragg only warns when a viewer or onedrive holds the file
+# saves at 6.5 in wide and checks the write, ragg only warns when a viewer or onedrive holds the file
 save_figure <- function(figure, file_name, height, directory = figures_dir) {
   path <- file.path(directory, file_name)
   started <- Sys.time()

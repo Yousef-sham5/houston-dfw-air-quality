@@ -74,7 +74,7 @@ hourly_case_study,is_post_method_change,logical,"TRUE for Houston Harvard Street
 hourly_cleaning_log,step,character,Import or cleaning step
 hourly_cleaning_log,rows,integer,Rows remaining after the step
 hourly_cleaning_log,rows_removed,integer,Rows removed by the step
-hourly_validation,check,character,Validation check run at the end of 1d_hourly_import_clean.R
+hourly_validation,check,character,Validation check run at the end of 1c_hourly_import_clean.R
 hourly_validation,observed,character,"Value found in the hourly data, as text"
 hourly_validation,expected,character,"Value the check requires, as text"
 hourly_validation,passed,logical,TRUE when observed equals expected
@@ -104,100 +104,6 @@ hourly_raw_row_counts,file,character,Hourly zip file in data/raw/hourly
 hourly_raw_row_counts,parameter_code,character,"AQS parameter code: 44201 ozone, 42602 NO2 or 42401 SO2"
 hourly_raw_row_counts,year,integer,Year the file covers
 hourly_raw_row_counts,raw_rows,numeric,"Data rows in the file, header excluded; equal to the count in EPA's file list"
-hourly_weather,site_id,character,AQS site ID: state-county-site; joins to hourly_case_study with datetime_utc
-hourly_weather,local_site_name,character,Site name given by the reporting agency
-hourly_weather,site_group,character,"Case-study group: Houston Ship Channel, Houston other or Dallas-Fort Worth"
-hourly_weather,region,character,Houston or Dallas-Fort Worth
-hourly_weather,datetime_local,POSIXct,"Start of the hour in local standard time (fixed UTC-6, no daylight saving)"
-hourly_weather,datetime_utc,POSIXct,"Start of the hour in UTC; with site_id, the key for joining to hourly_case_study"
-hourly_weather,date_local,Date,Date in local standard time
-hourly_weather,hour_local,integer,"Hour of the day, 0 to 23, in local standard time"
-hourly_weather,day_of_week,ordered,"Day of the week, ordered Mon to Sun"
-hourly_weather,is_weekend,logical,TRUE on Saturday and Sunday
-hourly_weather,season,factor,Meteorological season; winter is Dec to Feb
-hourly_weather,temp_f,numeric,"Outdoor temperature in °F as reported; at Harvard Street, Bayland Park's reading"
-hourly_weather,temp_c,numeric,Outdoor temperature in °C
-hourly_weather,own_temp_f,numeric,The site's own sensor in °F; at Harvard Street it starts on 2023-04-19
-hourly_weather,own_temp_c,numeric,Temperature from the site's own sensor in °C
-hourly_weather,temp_method_code,character,AQS method code of the sensor behind temp_f; 069 is the Met One AIO2 sonic sensor
-hourly_weather,temp_source_site,character,Site that gave temp_f (Bayland Park for Harvard Street); NA with no reading
-hourly_weather,wind_speed_kt,numeric,"Resultant hourly wind speed in knots; at Harvard Street, Croquet's reading"
-hourly_weather,wind_speed_ms,numeric,Wind speed in m/s (1 knot = 0.514444 m/s)
-hourly_weather,wind_dir_deg,numeric,"Resultant wind direction: where the wind blows from, in degrees clockwise from true north"
-hourly_weather,wind_sector,numeric,12 sectors of 30° by centre angle; sector 0 runs from 345° to 15° and holds 0° and 360°
-hourly_weather,wind_u_ms,numeric,"East-west part of the wind in m/s, positive when blowing toward the east"
-hourly_weather,wind_v_ms,numeric,"North-south part of the wind in m/s, positive when blowing toward the north"
-hourly_weather,wind_method_code,character,AQS method code behind the wind columns; 069 is the Met One AIO2 sonic sensor
-hourly_weather,wind_source_site,character,Site that gave the wind columns (Croquet for Harvard Street); NA with no reading
-hourly_weather,is_calm,logical,"TRUE when wind speed is below 0.5 m/s (EPA-454/R-99-005, 6.2.3); direction is unreliable"
-hourly_weather,is_wind_spike,logical,TRUE when wind speed is more than 20 knots above both the hour before and the hour after
-hourly_weather,is_sonic_temp,logical,TRUE when temp_f comes from a sonic sensor (method 069)
-hourly_weather,is_sonic_wind,logical,TRUE when the wind columns come from a sonic sensor (method 069)
-hourly_weather,event_name,character,Event from events.csv that also labels the hourly pollutants (Uri or Beryl); NA when none applies
-hourly_weather,n_temp_hours_day,integer,Hours with a temperature at the site on that day
-hourly_weather,is_complete_temp_day,logical,TRUE when the day has a temperature in at least 18 of 24 hours
-hourly_weather,n_wind_hours_day,integer,Hours with wind at the site on that day
-hourly_weather,is_complete_wind_day,logical,TRUE when the day has wind in at least 18 of 24 hours
-weather_cleaning_log,step,character,"Import, cleaning or reshaping step"
-weather_cleaning_log,rows,integer,Rows in the working table after the step
-weather_cleaning_log,rows_removed,integer,Rows removed by the step; NA for steps that combine or add rows
-weather_validation,check,character,Validation check run at the end of 1e_weather_import_clean.R
-weather_validation,observed,character,"Value found in the weather data, as text"
-weather_validation,expected,character,"Value the check requires, as text"
-weather_validation,passed,logical,TRUE when observed equals expected
-weather_site_summary,site_id,character,AQS site ID
-weather_site_summary,local_site_name,character,Site name given by the reporting agency
-weather_site_summary,site_group,character,Case-study group
-weather_site_summary,region,character,Houston or Dallas-Fort Worth
-weather_site_summary,temp_source_sites,character,Sites whose sensors gave the temperatures
-weather_site_summary,wind_source_sites,character,Sites whose sensors gave the wind
-weather_site_summary,first_date,Date,First date with any weather reading
-weather_site_summary,last_date,Date,Last date with any weather reading
-weather_site_summary,n_hours,integer,Hours in the table
-weather_site_summary,pct_temp_hours,numeric,"Hours with a temperature, as a share of the 43,824 study hours"
-weather_site_summary,pct_wind_hours,numeric,"Hours with wind, as a share of the 43,824 study hours"
-weather_site_summary,pct_own_temp_hours,numeric,"Hours with a temperature from the site's own sensor, as a share of the study hours"
-weather_site_summary,temp_method_codes,character,AQS method codes behind the temperatures
-weather_site_summary,wind_method_codes,character,AQS method codes behind the wind
-weather_site_summary,n_complete_temp_days,integer,Days with a temperature in at least 18 hours
-weather_site_summary,n_complete_wind_days,integer,Days with wind in at least 18 hours
-weather_site_summary,pct_calm,numeric,Share of wind hours that are calm (below 0.5 m/s)
-weather_site_summary,n_wind_spikes,integer,Hours flagged as one-hour wind spikes
-weather_site_summary,mean_temp_c,numeric,Mean temperature in °C
-weather_site_summary,min_temp_c,numeric,Lowest temperature in °C
-weather_site_summary,max_temp_c,numeric,Highest temperature in °C
-weather_site_summary,mean_wind_speed_ms,numeric,Mean wind speed in m/s
-weather_site_summary,longest_temp_gap_days,numeric,"Longest run without a temperature, in days, counting the start and end of the study"
-weather_site_summary,longest_temp_gap_start,Date,First date of that run; NA when there is no gap
-weather_site_summary,longest_wind_gap_days,numeric,"Longest run without wind, in days, counting the start and end of the study"
-weather_site_summary,longest_wind_gap_start,Date,First date of that run; NA when there is no gap
-weather_site_summary,prevailing_wind_sector,numeric,Most common wind sector among hours that are not calm
-weather_site_summary,pct_prevailing_sector,numeric,Share of those hours in the prevailing sector
-weather_sensor_check,site_id,character,AQS site ID
-weather_sensor_check,local_site_name,character,Site name given by the reporting agency
-weather_sensor_check,sensor,character,Temperature or Wind (speed and direction share one sensor)
-weather_sensor_check,sensor_history,character,"Switched to sonic, Older sensor throughout, Sonic only, or No sensor"
-weather_sensor_check,old_method_code,character,"AQS method code of the older sensor (020 wind, 040 temperature)"
-weather_sensor_check,last_old_date,Date,Last date on the older sensor
-weather_sensor_check,first_sonic_date,Date,First date on the sonic sensor (method 069)
-weather_sensor_check,days_without_data,integer,Whole days with no reading between the older and the sonic sensor
-weather_sensor_check,hours_old,integer,Hours measured by the older sensor
-weather_sensor_check,hours_sonic,integer,Hours measured by the sonic sensor
-weather_sensor_check,neighbour_id,character,"Site used for comparison, which kept one sensor all five years; switched sites only"
-weather_sensor_check,diff_unit,character,"Unit of the differences: °F for temperature, knots for wind speed"
-weather_sensor_check,paired_hours_before,integer,Hours with readings at both sites in the 365 days before the switch
-weather_sensor_check,paired_hours_after,integer,Hours with readings at both sites in the 365 days after the switch
-weather_sensor_check,mean_diff_before,numeric,Mean of site minus neighbour before the switch
-weather_sensor_check,mean_diff_after,numeric,Mean of site minus neighbour after the switch
-weather_sensor_check,diff_change,numeric,Change in the mean difference at the switch (after minus before)
-weather_sensor_check,pct_calm_site_before,numeric,Share of paired hours that were calm at the site before the switch (wind only)
-weather_sensor_check,pct_calm_site_after,numeric,Share of paired hours that were calm at the site after the switch (wind only)
-weather_sensor_check,pct_calm_neighbour_before,numeric,Share of paired hours that were calm at the neighbour before the switch (wind only)
-weather_sensor_check,pct_calm_neighbour_after,numeric,Share of paired hours that were calm at the neighbour after the switch (wind only)
-weather_raw_row_counts,file,character,Weather zip file in data/raw/weather
-weather_raw_row_counts,file_type,character,WIND (speed and direction) or TEMP (temperature)
-weather_raw_row_counts,year,integer,Year the file covers
-weather_raw_row_counts,raw_rows,numeric,"Data rows in the file, header excluded; equal to the count in EPA's file list"
 daily_case_study,site_id,character,"AQS site ID: state-county-site; joins to sites, aqs_long_clean and hourly_case_study"
 daily_case_study,local_site_name,character,Site name given by the reporting agency
 daily_case_study,site_group,factor,"Case-study group: Houston Ship Channel, Houston other or Dallas-Fort Worth"
@@ -229,7 +135,7 @@ daily_case_study_instruments,method_code,character,AQS method code; FRM or FEM m
 daily_case_study_instruments,method_type,character,"FRM or FEM, from EPA's methods table"
 daily_case_study_instruments,date_local,Date,Sample date in local time
 daily_case_study_instruments,value,numeric,The instrument's PM2.5 daily mean or gas daily maximum in original units
-daily_case_study_months,site_id,character,"AQS site ID; five-year sites, ozone only those reporting every winter (2a section 5)"
+daily_case_study_months,site_id,character,AQS site ID; five-year sites only
 daily_case_study_months,site_group,factor,"Case-study group: Houston Ship Channel, Houston other or Dallas-Fort Worth"
 daily_case_study_months,region,character,Houston or Dallas-Fort Worth
 daily_case_study_months,pollutant,factor,"PM2.5, Ozone, NO2 or SO2"
@@ -275,7 +181,7 @@ case_study_site_inventory,is_listed_method_change,logical,TRUE when 2a flags the
 case_study_site_inventory,is_near_road,logical,TRUE for the four near-road sites
 case_study_site_inventory,sensitivity_left_out,character,Whole site or Days after the method change in the with-and-without checks; else NA
 case_study_site_inventory,has_relocation,logical,"TRUE for Houston Deer Park #2, which moved on 2025-05-30"
-case_study_site_inventory,km_to_channel,numeric,"Distance to the land-cut Ship Channel in km, from 1c; NA in Dallas-Fort Worth"
+case_study_site_inventory,km_to_channel,numeric,"Distance to the land-cut Ship Channel in km, from 1b; NA in Dallas-Fort Worth"
 case_study_site_inventory,distance_band,character,"Within 7.5 km, 7.5 to 15 km or Over 15 km from the channel; NA in Dallas-Fort Worth"
 case_study_site_inventory,in_transition_band,logical,TRUE for Houston other sites 7.5 to 15 km from the channel; left out in one check
 case_study_site_inventory,in_memo_list,logical,TRUE for sites on the TCEQ Region 12 memo list plus Park Place and Baytown Garth
@@ -347,25 +253,7 @@ case_study_so2_by_group,year,numeric,Calendar year
 case_study_so2_by_group,n_sites,integer,Five-year SO2 sites in the group
 case_study_so2_by_group,n_site_days,integer,Site-days with an SO2 value
 case_study_so2_by_group,spike_days_per_site,numeric,Days at or above 5 ppb per site in the year
-case_study_event_reporting,event_name,factor,Winter Storm Uri or Hurricane Beryl
-case_study_event_reporting,site_group,factor,Case-study group
-case_study_event_reporting,date_local,Date,"Day, from a week before the event window to a week after"
-case_study_event_reporting,in_window,logical,TRUE inside the events.csv window
-case_study_event_reporting,n_monitors,integer,Five-year monitors (site and gas) in the group
-case_study_event_reporting,n_reporting,integer,Monitors with a value that day
-case_study_event_reporting,pct_reporting,numeric,Share of the group's monitors reporting that day
-case_study_event_levels,event_name,factor,Winter Storm Uri or Hurricane Beryl
-case_study_event_levels,pollutant,factor,"PM2.5, Ozone or NO2 (SO2 left out, near zero)"
-case_study_event_levels,level_group,character,"Case-study group, or North Loop (near-road) for NO2"
-case_study_event_levels,n_event_site_days,integer,Site-days with data inside the window
-case_study_event_levels,median_sites_per_day,numeric,Median number of sites reporting per event day
-case_study_event_levels,is_thin,logical,TRUE when one site or none reported on most event days
-case_study_event_levels,median_event,numeric,"Median daily value inside the window (PM2.5 µg/m³, ozone ppm, NO2 ppb)"
-case_study_event_levels,median_normal,numeric,Median on the same calendar dates in the other four study years
-case_study_event_levels,ratio_normal,numeric,median_event divided by median_normal
-case_study_event_levels,median_week_before,numeric,Median over the seven days before the window
-case_study_event_levels,ratio_week_before,numeric,median_event divided by median_week_before
-case_study_paired_differences,site_set,factor,"Main or the check applied (as in sections 2 to 6, plus half the sites or more)"
+case_study_paired_differences,site_set,factor,"Main or the check applied (as in sections 2 to 5, plus half the sites or more)"
 case_study_paired_differences,contrast,factor,"Ship Channel minus Houston other, or Houston (all Houston sites) minus Dallas-Fort Worth"
 case_study_paired_differences,pollutant,factor,"PM2.5, Ozone, NO2 or SO2 (no Dallas-Fort Worth SO2)"
 case_study_paired_differences,period_type,character,"Overall, Season or Year"
@@ -376,7 +264,7 @@ case_study_paired_differences,ci_low,numeric,Lower end of the 95% range from the
 case_study_paired_differences,ci_high,numeric,Upper end of the 95% range from the block bootstrap
 case_study_paired_differences,pct_days_positive,numeric,Share of days on which the first side was higher
 case_study_paired_differences,range_excludes_zero,logical,TRUE when the 95% range lies wholly above or below zero
-case_study_validation,check,character,"What 2b section 8 checks: inputs, site sets, 95% ranges, findings or saved files"
+case_study_validation,check,character,"What 2b section 7 checks: inputs, site sets, 95% ranges, findings or saved files"
 case_study_validation,observed,character,Value found in this run
 case_study_validation,expected,character,Value the check requires
 case_study_validation,passed,logical,TRUE when observed equals expected; the script stops otherwise
@@ -385,7 +273,7 @@ case_study_hourly_inventory,region,character,Houston or Dallas-Fort Worth
 case_study_hourly_inventory,site_id,character,AQS site ID: state-county-site
 case_study_hourly_inventory,local_site_name,character,Site name given by the reporting agency
 case_study_hourly_inventory,pollutant,factor,"Ozone, NO2 or SO2"
-case_study_hourly_inventory,km_to_channel,numeric,"Distance to the land-cut Ship Channel in km, from 1c; NA in Dallas-Fort Worth"
+case_study_hourly_inventory,km_to_channel,numeric,"Distance to the land-cut Ship Channel in km, from 1b; NA in Dallas-Fort Worth"
 case_study_hourly_inventory,distance_band,character,"Within 7.5 km, 7.5 to 15 km or Over 15 km from the channel; NA in Dallas-Fort Worth"
 case_study_hourly_inventory,in_transition_band,logical,TRUE for Houston other sites 7.5 to 15 km from the channel; left out in one check
 case_study_hourly_inventory,left_out_in_checks,character,The 2c checks that leave out this monitor or some of its hours; NA when none
@@ -410,15 +298,6 @@ case_study_hourly_inventory,n_holiday_hours,integer,Hours on the three holidays 
 case_study_hourly_inventory,n_post_method_change_hours,integer,Hours after the Harvard Street NO2 method change (is_post_method_change)
 case_study_hourly_inventory,n_post_relocation_hours,integer,Hours after the Deer Park #2 move (is_post_relocation)
 case_study_hourly_inventory,pct_below_mdl,numeric,Share of hours below the method detection limit
-case_study_hourly_inventory,pct_with_temperature,numeric,Share of hours with a temperature (Bayland Park's at Harvard Street)
-case_study_hourly_inventory,pct_with_wind,numeric,Share of hours with a wind reading (Croquet's at Harvard Street)
-case_study_hourly_inventory,wind_from_site,character,AQS site ID of the wind sensor used
-case_study_hourly_inventory,sonic_wind_from,Date,First day on the sonic wind sensor at a site that switched; NA otherwise
-case_study_hourly_inventory,longest_wind_gap_days,numeric,Longest run of whole days without wind in the wind used
-case_study_hourly_inventory,pct_calm,numeric,Share of hours with wind that are calm (below 0.5 m/s)
-case_study_hourly_inventory,n_direction_hours,integer,"Ordinary hours with a usable wind direction (not calm, not the wind-spike hour)"
-case_study_hourly_inventory,pct_direction_hours,numeric,"Ordinary hours with a usable wind direction as a share of the 43,824 study hours"
-case_study_hourly_inventory,min_sector_hours,integer,Direction hours in the thinnest of the 12 wind sectors
 case_study_hourly_site_profiles,pollutant,factor,Ozone or NO2
 case_study_hourly_site_profiles,season,factor,"All year, or a meteorological season (winter is December to February)"
 case_study_hourly_site_profiles,site_group,factor,"Case-study group: Houston Ship Channel, Houston other or Dallas-Fort Worth"
@@ -516,11 +395,10 @@ case_study_so2_spike_sites,n_spike_hours_shared,integer,Spike hours when another
 case_study_so2_spike_profiles,site_group,factor,Case-study group: Houston Ship Channel or Houston other
 case_study_so2_spike_profiles,site_id,character,AQS site ID: state-county-site
 case_study_so2_spike_profiles,local_site_name,character,"Site name, shortened"
-case_study_so2_spike_profiles,period_type,character,"Hour of day, Season, or Day type (April to October, three holidays left out)"
-case_study_so2_spike_profiles,period,character,"The hour (0 to 23, local standard time), season, or Weekday / Weekend"
-case_study_so2_spike_profiles,n_hours,integer,Ordinary SO2 hours in the period
-case_study_so2_spike_profiles,n_spike_hours,integer,Hours at or above 5 ppb in the period
-case_study_so2_spike_profiles,spike_rate_per_1000,numeric,"Spike hours per 1,000 ordinary hours in the period"
+case_study_so2_spike_profiles,hour_local,integer,"Hour of the day, 0 to 23, local standard time"
+case_study_so2_spike_profiles,n_hours,integer,Ordinary SO2 hours in that hour of the day
+case_study_so2_spike_profiles,n_spike_hours,integer,Hours at or above 5 ppb in that hour of the day
+case_study_so2_spike_profiles,spike_rate_per_1000,numeric,"Spike hours per 1,000 ordinary hours in that hour of the day"
 case_study_so2_plume_test,period,factor,"All hours, Day (9 am to 6 pm) or Night and morning, local standard time"
 case_study_so2_plume_test,measure,factor,"Ozone, NO2 or Ox (ozone + NO2) at Deer Park #2"
 case_study_so2_plume_test,n_spike_hours,integer,SO2 spike hours with ozone and NO2 also ordinary
@@ -528,660 +406,81 @@ case_study_so2_plume_test,n_episodes,integer,Runs of consecutive spike hours amo
 case_study_so2_plume_test,mean_difference_ppb,numeric,"Mean on spike hours minus the spike-free mean at the same hour and month, ppb"
 case_study_so2_plume_test,ci_low,numeric,Lower end of the 95% range from resampling whole episodes
 case_study_so2_plume_test,ci_high,numeric,Upper end of the 95% range from resampling whole episodes
-case_study_wind_sites,site_group,factor,"Case-study group: Houston Ship Channel, Houston other or Dallas-Fort Worth"
-case_study_wind_sites,site_id,character,"AQS site ID of a site with its own wind sensor (Harvard Street, which borrows Croquet's, is left out)"
-case_study_wind_sites,local_site_name,character,Site name given by the reporting agency
-case_study_wind_sites,season,factor,"All year, or a meteorological season (winter is December to February)"
-case_study_wind_sites,n_wind_hours,integer,"Hours with a wind reading outside Uri and Beryl, the wind-spike hour left out"
-case_study_wind_sites,pct_calm,numeric,Share of wind hours that are calm (below 0.5 m/s)
-case_study_wind_sites,pct_calm_old_sensor,numeric,Calm share on the older wind sensor (all hours at sites that never switched)
-case_study_wind_sites,pct_calm_new_sensor,numeric,Calm share on the sonic sensor; NA at sites that never switched
-case_study_wind_sites,sonic_wind_from,Date,First day on the sonic wind sensor; NA at sites that never switched
-case_study_wind_sites,mean_speed_ms,numeric,"Mean wind speed, m/s"
-case_study_wind_sites,median_speed_ms,numeric,"Median wind speed, m/s"
-case_study_wind_sites,resultant_from_deg,numeric,"Direction of the mean wind vector over non-calm hours, degrees the wind comes from, clockwise from north"
-case_study_wind_sites,steadiness,numeric,"Length of the mean wind vector over the mean speed, non-calm hours: 1 one direction, 0 evenly spread"
-case_study_wind_sites,prevailing_sector,numeric,"30-degree sector the wind comes from most often (centre angle), non-calm hours"
-case_study_wind_sites,pct_prevailing_sector,numeric,Share of non-calm hours from the prevailing sector
-case_study_wind_roses,level,character,"Site, or Houston, 6 sites (the six Houston sites with their own wind, each weighted equally)"
-case_study_wind_roses,season,factor,"All year, or a meteorological season (winter is December to February)"
-case_study_wind_roses,site_group,factor,Case-study group; NA for the Houston average
-case_study_wind_roses,site_id,character,AQS site ID; NA for the Houston average
-case_study_wind_roses,local_site_name,character,Site name given by the reporting agency; NA for the Houston average
-case_study_wind_roses,n_sites,integer,Sites behind the row
-case_study_wind_roses,wind_sector,numeric,"30-degree sector the wind comes from (centre angle, 0 is north); NA for calm hours"
-case_study_wind_roses,speed_band,factor,"Calm (below 0.5 m/s), 0.5 to 1.5, 1.5 to 3, 3 to 5 or 5 or more m/s"
-case_study_wind_roses,n_hours,integer,Wind hours in the sector and band (summed over sites for the Houston average)
-case_study_wind_roses,pct_of_wind_hours,numeric,"Share of all wind hours, calm included, so each rose adds up to 100 (site mean for the Houston average)"
-case_study_calm_by_hour,site_set,factor,"Main, or Without new wind sensors (hours on the sonic sensors at the five sites that switched left out)"
-case_study_calm_by_hour,site_group,factor,Case-study group
-case_study_calm_by_hour,hour_local,integer,"Hour of day, local standard time (UTC-6)"
-case_study_calm_by_hour,n_sites,integer,Sites with their own wind sensor in the group
-case_study_calm_by_hour,min_wind_hours,integer,Wind hours at the group's thinnest site at that hour
-case_study_calm_by_hour,low_site_pct,numeric,Lowest site calm share at that hour
-case_study_calm_by_hour,high_site_pct,numeric,Highest site calm share at that hour
-case_study_calm_by_hour,pct_calm,numeric,"Mean of the sites' calm shares at that hour, each site weighted equally"
-case_study_calm_air,site_set,factor,"Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors"
-case_study_calm_air,measure,factor,"Ozone, NO2 or Ox (ozone + NO2 on hours with both)"
-case_study_calm_air,level,character,Site or Group
-case_study_calm_air,site_group,factor,Case-study group under that site set
-case_study_calm_air,site_id,character,AQS site ID; NA for group rows
-case_study_calm_air,local_site_name,character,Site name given by the reporting agency; NA for group rows
-case_study_calm_air,n_hours,integer,Ordinary hours with wind (summed over sites for groups)
-case_study_calm_air,n_calm_hours,integer,Calm hours among them
-case_study_calm_air,n_calm_days,integer,Days with at least one compared calm hour
-case_study_calm_air,pct_calm,numeric,Calm hours as a share of hours (mean of sites for groups)
-case_study_calm_air,mean_calm_ppb,numeric,"Plain mean over calm hours, ppb (mean of sites for groups)"
-case_study_calm_air,mean_windy_ppb,numeric,"Plain mean over windy hours, ppb (mean of sites for groups)"
-case_study_calm_air,plain_ratio,numeric,"mean_calm_ppb over mean_windy_ppb, not matched on time of day"
-case_study_calm_air,calm_minus_windy_ppb,numeric,"Each calm hour minus the windy mean at the same site, hour of day and month, averaged by day, then over days, ppb"
-case_study_calm_air,ci_low,numeric,Lower end of the 95% range from the 14-day block bootstrap; main set only
-case_study_calm_air,ci_high,numeric,Upper end of the 95% range from the 14-day block bootstrap; main set only
-case_study_wind_speed_bands,site_set,factor,"Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors"
-case_study_wind_speed_bands,measure,factor,"Ozone, NO2 or Ox (ozone + NO2 on hours with both)"
-case_study_wind_speed_bands,level,character,Site or Group
-case_study_wind_speed_bands,site_group,factor,Case-study group under that site set
-case_study_wind_speed_bands,site_id,character,AQS site ID; NA for group rows
-case_study_wind_speed_bands,local_site_name,character,Site name given by the reporting agency; NA for group rows
-case_study_wind_speed_bands,speed_band,factor,"Calm (below 0.5 m/s), 0.5 to 1.5, 1.5 to 3, 3 to 5 or 5 or more m/s"
-case_study_wind_speed_bands,n_sites,integer,Sites behind the row
-case_study_wind_speed_bands,n_hours,integer,Ordinary hours with wind in the band (summed over sites for groups)
-case_study_wind_speed_bands,min_site_hours,integer,Hours at the thinnest site in the band
-case_study_wind_speed_bands,mean_speed_ms,numeric,"Mean wind speed in the band, m/s (mean of sites for groups)"
-case_study_wind_speed_bands,mean_ppb,numeric,"Plain mean in the band, ppb (mean of sites for groups)"
-case_study_wind_speed_bands,difference_from_typical_ppb,numeric,"Mean of each hour minus the site's mean at the same hour of day and month, ppb (mean of sites for groups)"
-case_study_so2_wind_speed,site_set,factor,"Main, Without Deer Park #2 after its move, or Without new wind sensors"
-case_study_so2_wind_speed,site_group,factor,Case-study group: Houston Ship Channel or Houston other
-case_study_so2_wind_speed,site_id,character,AQS site ID: state-county-site
-case_study_so2_wind_speed,local_site_name,character,"Site name, shortened"
-case_study_so2_wind_speed,period,factor,"All hours, Day (9 am to 6 pm) or Night and morning, local standard time"
-case_study_so2_wind_speed,speed_band,factor,"Calm (below 0.5 m/s), 0.5 to 1.5, 1.5 to 3, 3 to 5 or 5 or more m/s"
-case_study_so2_wind_speed,n_hours,integer,Ordinary SO2 hours with wind in the band and period
-case_study_so2_wind_speed,n_spike_hours,integer,Hours at or above 5 ppb
-case_study_so2_wind_speed,mean_speed_ms,numeric,"Mean wind speed in the band, m/s; NA when the band has no hours"
-case_study_so2_wind_speed,spike_rate_per_1000,numeric,"Spike hours per 1,000 hours in the band and period"
-case_study_channel_bearings,site_group,character,Case-study group: Houston Ship Channel or Houston other
-case_study_channel_bearings,site_id,character,AQS site ID of a Houston hourly site
-case_study_channel_bearings,local_site_name,character,Site name given by the reporting agency
-case_study_channel_bearings,km_to_channel,numeric,"Distance to the land-cut Ship Channel in km, from 1c"
-case_study_channel_bearings,nearest_bearing_deg,numeric,"Compass bearing from the site to the nearest point of the channel, degrees clockwise from north"
-case_study_channel_bearings,channel_sectors,character,30-degree wind sectors (centre angles) in which the land-cut channel lies from the site
-case_study_channel_bearings,n_channel_sectors,integer,Number of those sectors
-case_study_channel_bearings,n_spike_hours,integer,SO2 spike hours (5 ppb or more) with a wind direction; NA at sites without SO2
-case_study_channel_bearings,n_episodes,integer,Runs of consecutive spike hours among them
-case_study_channel_bearings,pct_spikes_from_channel,numeric,Share of spike hours with wind from the channel sectors
-case_study_channel_bearings,channel_ci_low,numeric,Lower end of its 95% range from resampling whole episodes
-case_study_channel_bearings,channel_ci_high,numeric,Upper end of its 95% range from resampling whole episodes
-case_study_channel_bearings,pct_hours_from_channel,numeric,Share of all SO2 hours with wind from the channel sectors
-case_study_channel_bearings,pct_spikes_from_southwest,numeric,Share of spike hours with wind from 195 to 255 degrees
-case_study_channel_bearings,southwest_ci_low,numeric,Lower end of its 95% range from resampling whole episodes
-case_study_channel_bearings,southwest_ci_high,numeric,Upper end of its 95% range from resampling whole episodes
-case_study_channel_bearings,pct_hours_from_southwest,numeric,Share of all SO2 hours with wind from 195 to 255 degrees
-case_study_pollution_roses,site_set,factor,"Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors"
-case_study_pollution_roses,measure,factor,Ozone or NO2
-case_study_pollution_roses,site_group,factor,Case-study group
-case_study_pollution_roses,site_id,character,AQS site ID: state-county-site
-case_study_pollution_roses,local_site_name,character,Site name given by the reporting agency
-case_study_pollution_roses,wind_sector,numeric,"30-degree sector the wind comes from (centre angle, 0 is north)"
-case_study_pollution_roses,in_channel_direction,logical,TRUE when the land-cut channel lies in this sector from the site
-case_study_pollution_roses,n_hours,integer,Ordinary hours with a wind direction (not calm) in the sector
-case_study_pollution_roses,pct_of_hours,numeric,Share of the site's direction hours in the sector
-case_study_pollution_roses,is_thin_sector,logical,TRUE when the sector has fewer than 200 hours; left blank in figures
-case_study_pollution_roses,mean_ppb,numeric,"Mean in the sector, ppb; NA when the sector has no hours"
-case_study_pollution_roses,typical_ppb,numeric,"Mean of the site's normal hour (same hour of day and month) over the sector's hours, ppb"
-case_study_pollution_roses,ratio_to_typical,numeric,mean_ppb over typical_ppb; above 1 means more than usual with wind from this sector
-case_study_pollution_roses,difference_from_typical_ppb,numeric,mean_ppb minus typical_ppb
-case_study_so2_directions,site_set,factor,"Main, Without Deer Park #2 after its move, or Without new wind sensors"
-case_study_so2_directions,site_group,factor,Case-study group: Houston Ship Channel or Houston other
-case_study_so2_directions,site_id,character,AQS site ID: state-county-site
-case_study_so2_directions,local_site_name,character,"Site name, shortened"
-case_study_so2_directions,period,factor,"All hours, or Day (9 am to 6 pm, local standard time)"
-case_study_so2_directions,wind_sector,numeric,"30-degree sector the wind comes from (centre angle, 0 is north)"
-case_study_so2_directions,n_hours,integer,Ordinary SO2 hours with a wind direction in the sector and period
-case_study_so2_directions,n_spike_hours,integer,Hours at or above 5 ppb
-case_study_so2_directions,spike_rate_per_1000,numeric,"Spike hours per 1,000 hours in the sector"
-case_study_so2_directions,pct_of_spike_hours,numeric,Share of the site's spike hours in the sector
-case_study_so2_directions,pct_of_hours,numeric,Share of the site's hours in the sector
-case_study_so2_directions,in_channel_direction,logical,TRUE when the land-cut channel lies in this sector from the site
-case_study_ox_gap_by_wind,comparison,character,"Ship Channel minus Houston other, or Harvard Street minus Bayland Park"
-case_study_ox_gap_by_wind,site_set,factor,"Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors"
-case_study_ox_gap_by_wind,direction_type,character,"Sector (12 of 30 degrees), Quadrant (4 of 90 degrees), or Channel or other"
-case_study_ox_gap_by_wind,direction,character,"Sector centre angle, quadrant name, or From the channel / Other, by the shared Houston wind"
-case_study_ox_gap_by_wind,season,character,"All year, or a meteorological season (winter is December to February)"
-case_study_ox_gap_by_wind,n_hours,integer,Paired hours with a shared wind direction
-case_study_ox_gap_by_wind,n_days,integer,Days with at least one such hour
-case_study_ox_gap_by_wind,ozone_gap_ppb,numeric,"Mean daily ozone difference, ppb"
-case_study_ox_gap_by_wind,no2_gap_ppb,numeric,"Mean daily NO2 difference, ppb"
-case_study_ox_gap_by_wind,ox_gap_ppb,numeric,"Mean daily Ox (ozone + NO2) difference, ppb"
-case_study_ox_gap_by_wind,ox_ci_low,numeric,"Lower end of the 95% range from the 14-day block bootstrap; main set, Harvard check and Harvard rows only"
-case_study_ox_gap_by_wind,ox_ci_high,numeric,"Upper end of the 95% range from the 14-day block bootstrap; main set, Harvard check and Harvard rows only"
-case_study_ox_gap_by_wind,share_of_ozone_gap_closed,numeric,1 minus the Ox gap over the ozone gap; NA for the Harvard Street rows
 case_study_hourly_seed_check,finding_id,character,"Finding the range supports, as in case_study_hourly_robustness"
 case_study_hourly_seed_check,figure,character,Figure that shows the finding
 case_study_hourly_seed_check,item,character,"The range: an hour of day, season, site or comparison"
-case_study_hourly_seed_check,threshold,numeric,"Value the range is judged against: 0, or 50 for the spike shares (in percent)"
-case_study_hourly_seed_check,estimate,numeric,"The main estimate (ppb, or percent for the spike shares)"
+case_study_hourly_seed_check,estimate,numeric,The main estimate in ppb
 case_study_hourly_seed_check,ci_low,numeric,Lower end of the main 95% range (seed 2026)
 case_study_hourly_seed_check,ci_high,numeric,Upper end of the main 95% range (seed 2026)
 case_study_hourly_seed_check,check_low,numeric,Lower end of the same range redrawn with seed 2027
 case_study_hourly_seed_check,check_high,numeric,Upper end of the same range redrawn with seed 2027
-case_study_hourly_seed_check,main_verdict,character,"Above, Below or Includes the threshold, main range"
-case_study_hourly_seed_check,check_verdict,character,"Above, Below or Includes the threshold, redrawn range"
-case_study_hourly_seed_check,verdict_changes,logical,TRUE when the redrawn range lands on a different side of the threshold
+case_study_hourly_seed_check,main_verdict,character,"Above, Below or Includes zero, main range"
+case_study_hourly_seed_check,check_verdict,character,"Above, Below or Includes zero, redrawn range"
+case_study_hourly_seed_check,verdict_changes,logical,TRUE when the redrawn range lands on a different side of zero
 case_study_hourly_seed_check,shift_share,numeric,Largest move of either end as a share of the main range's width
-case_study_hourly_robustness,finding_id,character,"R01 to R10, one per headline finding"
+case_study_hourly_robustness,finding_id,character,"R01 to R06, one per headline finding"
 case_study_hourly_robustness,figure,character,Figure that shows the finding
 case_study_hourly_robustness,finding,character,The finding in plain words
-case_study_hourly_robustness,site_set,character,"Main, one of the four data checks, or Second seed"
+case_study_hourly_robustness,site_set,character,"Main, one of the three data checks, or Second seed"
 case_study_hourly_robustness,result,character,"Holds, Fails, or Does not apply (the check removes no hours the finding uses)"
-case_study_hourly_headlines,headline_id,character,"H01 onward, in figure order"
-case_study_hourly_headlines,figure,character,Figure that shows the number
-case_study_hourly_headlines,finding,character,"What the number measures, in plain words"
-case_study_hourly_headlines,subject,character,"Group, site, hour or set the number belongs to"
-case_study_hourly_headlines,value,numeric,"The number, rounded to 2 decimals"
-case_study_hourly_headlines,unit,character,Unit of value
-case_study_hourly_headlines,ci_low,numeric,Lower end of the 95% range where the record gives one; NA otherwise
-case_study_hourly_headlines,ci_high,numeric,Upper end of the 95% range where the record gives one; NA otherwise
-case_study_hourly_headlines,source_table,character,CSV record in data/processed/phase2 the number comes from
-case_study_hourly_validation,check,character,"What 2c section 7 checks: inputs, hour rules, 95% ranges, findings or saved files"
+case_study_hourly_validation,check,character,"What 2c section 5 checks: inputs, hour rules, 95% ranges, findings or saved files"
 case_study_hourly_validation,observed,character,Value found in this run
 case_study_hourly_validation,expected,character,Value the check requires
 case_study_hourly_validation,passed,logical,TRUE when observed equals expected; the script stops otherwise
-national_sites_by_year,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-national_sites_by_year,year,numeric,Calendar year
-national_sites_by_year,n_sites,integer,Sites reporting the pollutant that year
-national_sites_by_year,n_sites_ever,integer,Sites reporting the pollutant in any study year
-national_sites_by_year,n_five_year_sites,integer,Sites with all five study years
-national_sites_by_year,pct_change_first_to_last,numeric,"Change in reporting sites from 2021 to 2025, percent"
-national_pm25_methods,year,numeric,Calendar year
-national_pm25_methods,n_instrument_days,integer,PM2.5 instrument-days (each monitor's own daily value)
-national_pm25_methods,n_fem,integer,Instrument-days on FEM monitors
-national_pm25_methods,n_frm,integer,Instrument-days on FRM monitors
-national_pm25_methods,n_t640,integer,"Instrument-days on Teledyne T640 or T640X monitors (codes 636, 638, 736, 738)"
-national_pm25_methods,pct_fem,numeric,"FEM share of instrument-days, percent"
-national_pm25_methods,pct_t640,numeric,"T640 share of instrument-days, percent"
-national_pm25_methods,n_paired_sites,integer,Sites with an FEM and an FRM reading on the same day
-national_pm25_methods,n_paired_days,integer,Site-days with both an FEM and an FRM reading
-national_pm25_methods,mean_fem_minus_frm,numeric,"Mean FEM minus FRM on those site-days, µg/m³"
-national_pm25_methods,median_fem_minus_frm,numeric,"Median FEM minus FRM on those site-days, µg/m³"
-national_naaqs_screening,day_set,character,"All days, or without event and fireworks days"
-national_naaqs_screening,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-national_naaqs_screening,standard,character,"8-hour, 24-hour, Annual or 1-hour"
-national_naaqs_screening,units_of_measure,character,Units of the values
-national_naaqs_screening,year,numeric,Calendar year
-national_naaqs_screening,n_sites,integer,Five-year sites screened
-national_naaqs_screening,median_value,numeric,"Median site value in the standard's form, rounded as the standard specifies"
-national_naaqs_screening,p90_value,numeric,90th percentile of the site values
-national_naaqs_screening,n_above,integer,Sites above the standard's level
-national_naaqs_screening,pct_above,numeric,"Share of sites above the level, percent; a one-year screen, not an EPA design value"
-national_design_values,pollutant,factor,"PM2.5, Ozone, NO2 or SO2 (CO is judged one year at a time)"
-national_design_values,standard,character,"8-hour, 24-hour, Annual or 1-hour"
-national_design_values,units_of_measure,character,Units of the values
-national_design_values,window,character,The three years averaged
-national_design_values,window_end,integer,Last year of the window
-national_design_values,n_sites,integer,Five-year sites with all three years
-national_design_values,median_design_value,numeric,"Median three-year value, rounded as the standard specifies"
-national_design_values,n_above,integer,Sites above the level
-national_design_values,pct_above,numeric,"Share of sites above the level, percent; a screen in design-value form, not EPA's official values"
-national_exceedances_by_year,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-national_exceedances_by_year,year,numeric,Calendar year
-national_exceedances_by_year,site_days,integer,"Site-days with data, all sites"
-national_exceedances_by_year,n_exceedances,integer,"Site-days above the short-term level after rounding; screening counts, not violations"
-national_exceedances_by_year,per_1000,numeric,"Exceedance site-days per 1,000 site-days, all sites"
-national_exceedances_by_year,per_1000_five_year_sites,numeric,The same rate at five-year sites only
-national_exceedances_by_year,n_ordinary_days,integer,Exceedances on days with no event or fireworks label
-national_exceedances_by_year,n_event_days,integer,Exceedances on labelled event days (events.csv)
-national_exceedances_by_year,n_fireworks_days,integer,Exceedances on fireworks days (PM2.5 only)
-national_exceedances_by_year,pct_event,numeric,"Share of exceedances on event days, percent; NA when there are none"
-national_exceedances_by_year,pct_fireworks,numeric,"Share of exceedances on fireworks days, percent; NA when there are none"
-national_exceedances_by_year,pct_agency_flagged,numeric,"Share of exceedances with EPA's exceptional-event flag, percent; PM2.5 and ozone only"
-national_metro_ranks,pollutant,factor,PM2.5 or Ozone
-national_metro_ranks,cbsa_name,character,Core-based statistical area (metro) name
-national_metro_ranks,metro_label,character,Short name used in figure 2A.5
-national_metro_ranks,is_case_study,logical,TRUE for the Houston and Dallas-Fort Worth metros
-national_metro_ranks,metro_rank,integer,Rank by exceedance site-days (1 is most); ties share the lower rank
-national_metro_ranks,n_metros,integer,Metros with at least one exceedance for the pollutant
-national_metro_ranks,n_exceedance_days,integer,"Exceedance site-days summed over the metro's monitors, 2021 to 2025"
-national_metro_ranks,n_ordinary_days,integer,"Of these, on ordinary days"
-national_metro_ranks,n_event_days,integer,"Of these, on labelled event days"
-national_metro_ranks,n_fireworks_days,integer,"Of these, on fireworks days"
-national_metro_ranks,pct_event,numeric,"Share on labelled event days, percent"
-national_monthly_profile,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-national_monthly_profile,units_of_measure,character,Units of the values
-national_monthly_profile,month,ordered,Calendar month
-national_monthly_profile,n_sites,integer,Five-year sites in the month (ozone: sites reporting every winter)
-national_monthly_profile,median_value,numeric,Median across sites of each site's mean for the month over the five years
-national_monthly_profile,q25_value,numeric,25th percentile across sites
-national_monthly_profile,q75_value,numeric,75th percentile across sites
-national_monthly_profile,median_ordinary,numeric,The median using days with no event or fireworks label
-national_monthly_series,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-national_monthly_series,units_of_measure,character,Units of the values
-national_monthly_series,year_month,Date,First day of the month
-national_monthly_series,n_sites,integer,Sites with a complete site-month (75% of expected days)
-national_monthly_series,median_value,numeric,Median across sites of the site-month means
-national_monthly_series,q25_value,numeric,25th percentile across sites
-national_monthly_series,q75_value,numeric,75th percentile across sites
-national_monthly_series,median_ordinary,numeric,The median using days with no event or fireworks label
-national_monthly_series,event_effect,numeric,median_value minus median_ordinary: what labelled days added
-national_weekend_summary,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-national_weekend_summary,n_sites,integer,Five-year sites with a weekday mean above zero
-national_weekend_summary,median_ratio,numeric,"Median site weekend over weekday mean, April to October, ordinary days, three holidays left out"
-national_weekend_summary,q25_ratio,numeric,25th percentile of the site ratios
-national_weekend_summary,q75_ratio,numeric,75th percentile of the site ratios
-national_weekend_summary,median_saturday,numeric,Median site Saturday over weekday mean
-national_weekend_summary,median_sunday,numeric,Median site Sunday over weekday mean
-national_weekend_summary,pct_higher_on_weekends,numeric,"Share of sites with a ratio above 1, percent"
-national_ozone_weekend_metros,cbsa_name,character,Metro with at least 5 five-year ozone sites
-national_ozone_weekend_metros,metro_label,character,Short name used in figure 2A.10
-national_ozone_weekend_metros,is_case_study,logical,TRUE for the Houston and Dallas-Fort Worth metros
-national_ozone_weekend_metros,n_sites,integer,Five-year ozone sites in the metro
-national_ozone_weekend_metros,median_ratio,numeric,Median site weekend over weekday ozone
-national_ozone_weekend_metros,pct_higher_on_weekends,numeric,"Share of the metro's sites with weekend ozone higher, percent"
-national_ozone_weekend_metros,metro_rank,integer,Rank by median_ratio (1 is the highest)
-national_headlines,headline_id,character,"N01 onward, in figure order"
-national_headlines,figure,character,Figure that shows the number
-national_headlines,finding,character,"What the number measures, in plain words"
-national_headlines,subject,character,"Pollutant, year, metro or other subject of the number"
-national_headlines,value,numeric,The number
-national_headlines,unit,character,Unit of value
-national_headlines,source_table,character,CSV record in data/processed/phase2 the number comes from
 case_study_distance_gradients,pollutant,character,"Ozone, NO2 or PM2.5"
 case_study_distance_gradients,measure,character,"Site value set against km to the channel: five-year mean, mean 4th-highest (ozone) or exceedance days (ozone)"
 case_study_distance_gradients,site_set,character,"Five-year sites, with the 4-year sites added, or with them and one site left out (NO2)"
 case_study_distance_gradients,n_sites,integer,Houston sites in the test
 case_study_distance_gradients,rho,numeric,Spearman rank correlation with km to the land-cut channel; below zero means higher nearer the channel
 case_study_distance_gradients,p_value,numeric,Two-sided p-value of the Spearman test (normal approximation)
-case_study_daily_headlines,headline_id,character,"D01 onward, in figure order"
-case_study_daily_headlines,figure,character,Figure that shows the number
-case_study_daily_headlines,finding,character,"What the number measures, in plain words"
-case_study_daily_headlines,subject,character,"Group, pollutant, site set or check the number belongs to"
-case_study_daily_headlines,value,numeric,"The number, rounded to 2 decimals"
-case_study_daily_headlines,unit,character,Unit of value
-case_study_daily_headlines,ci_low,numeric,Lower end of the 95% range where the record gives one; NA otherwise
-case_study_daily_headlines,ci_high,numeric,Upper end of the 95% range where the record gives one; NA otherwise
-case_study_daily_headlines,source_table,character,CSV record in data/processed/phase2 the number comes from
-distribution_site_inventory,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-distribution_site_inventory,site_id,character,AQS site ID: state-county-site
-distribution_site_inventory,local_site_name,character,Site name given by the reporting agency; can be NA
-distribution_site_inventory,state_name,character,State or territory name
-distribution_site_inventory,cbsa_name,character,Core-based statistical area; NA for sites outside one
-distribution_site_inventory,site_group,factor,"Case-study group for five-year Harris, Dallas and Tarrant sites; NA elsewhere"
-distribution_site_inventory,n_site_days,integer,"Site-days with data, collocated instruments averaged"
-distribution_site_inventory,min_days_in_year,integer,Fewest site-days in any study year
-distribution_site_inventory,sampling_schedule,character,"Daily, 1-in-3, 1-in-6 or Irregular from the median gap; Changed if years differ"
-distribution_site_inventory,schedules_by_year,character,"Schedule in each year, 2021 to 2025"
-distribution_site_inventory,is_year_round,logical,TRUE with December or January data in every year; FALSE for seasonal monitors
-distribution_site_inventory,method_codes,character,AQS method codes used at the site during 2021 to 2025
-distribution_site_inventory,has_method_change,logical,TRUE when the set of method codes differs between years
-distribution_site_inventory,n_mdl_values,integer,Distinct federal detection limits among the site's methods
-distribution_site_inventory,federal_mdl_min,numeric,"Lowest federal detection limit of the site's methods, in original units"
-distribution_site_inventory,federal_mdl_max,numeric,"Highest federal detection limit of the site's methods, in original units"
-distribution_site_inventory,pct_collocated_days,numeric,% of site-days averaged over more than one instrument
-distribution_site_inventory,pct_fem_days,numeric,% of site-days with at least one FEM instrument
-distribution_site_inventory,pct_t640_days,numeric,% of site-days with a T640 or T640X PM2.5 monitor
-distribution_site_inventory,pct_at_or_below_zero,numeric,% of site-days at or below zero; these take half the detection limit in the fits
-distribution_site_inventory,pct_below_mdl,numeric,% of site-days below the federal detection limit
-distribution_site_inventory,pct_positive_under_substitute,numeric,% of site-days above zero but below the substituted value
-distribution_site_inventory,pct_event_days,numeric,% of site-days in an events.csv window
-distribution_site_inventory,pct_fireworks_days,numeric,% of site-days in a fireworks window (PM2.5 only)
-distribution_site_inventory,n_distinct_values,integer,Distinct positive instrument readings before collocated averaging
-distribution_site_inventory,value_step,numeric,Measurement step: smallest gap between distinct positive readings
-distribution_site_inventory,is_near_zero_site,logical,TRUE when 25% or more of site-days are at or below zero
-distribution_site_inventory,in_transition_band,logical,TRUE for Houston other sites 7.5 to 15 km from the channel
-distribution_site_inventory,sensitivity_left_out,character,Whole site or Days after the method change in the checks; else NA
-distribution_site_inventory,is_near_road,logical,TRUE for the near-road case-study sites; NA outside the case study
-distribution_site_inventory,has_relocation,logical,"TRUE for Houston Deer Park #2, which moved on 2025-05-30"
-distribution_summary,scope,factor,National (all five-year sites) or Case study (five-year sites per group)
-distribution_summary,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO; CO is national only"
-distribution_summary,site_group,factor,Case-study group; NA in national rows
-distribution_summary,site_set,factor,"All days, Ordinary days (no event or fireworks days), or a check run on ordinary days"
-distribution_summary,units_of_measure,character,Units of the values in the row
-distribution_summary,n_sites,integer,Sites in the row
-distribution_summary,n_near_zero_sites,integer,Sites in the row with 25% or more of their days at or below zero
-distribution_summary,n_site_days,integer,"Site-days in the row; nearby days are linked, so this overstates independent values"
-distribution_summary,mean,numeric,Pooled mean of the reported values; NA for case-study rows with near-zero sites
-distribution_summary,sd,numeric,Pooled standard deviation; NA for case-study rows with near-zero sites
-distribution_summary,min,numeric,Lowest reported value
-distribution_summary,q1,numeric,25th percentile
-distribution_summary,median,numeric,50th percentile
-distribution_summary,q3,numeric,75th percentile
-distribution_summary,p98,numeric,98th percentile of all site-days pooled; not a NAAQS-form value
-distribution_summary,p99,numeric,99th percentile of all site-days pooled; not a NAAQS-form value
-distribution_summary,max,numeric,Highest reported value
-distribution_summary,skewness,numeric,Pooled skewness (moments package); 0 for a normal curve
-distribution_summary,kurtosis,numeric,"Pooled kurtosis (moments package, Pearson form); 3 for a normal curve"
-distribution_summary,median_site_mean,numeric,Median across sites of each site's own mean
-distribution_summary,median_site_sd,numeric,Median across sites of each site's own standard deviation
-distribution_summary,median_site_skewness,numeric,Median across sites of each site's own skewness
-distribution_summary,pct_variance_between_sites,numeric,% of pooled variance from differences between site means; NA with one site
-distribution_summary,pct_at_or_below_zero,numeric,% of site-days at or below zero
-distribution_summary,pct_event_days,numeric,% of site-days in an events.csv window
-distribution_summary,pct_fireworks_days,numeric,% of site-days in a fireworks window (PM2.5 only)
-distribution_shape_sites,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-distribution_shape_sites,site_id,character,AQS site ID; five-year sites outside the near-zero rule
-distribution_shape_sites,local_site_name,character,Site name given by the reporting agency; can be NA
-distribution_shape_sites,state_name,character,State or territory name
-distribution_shape_sites,region,character,"West (Census West region) or East (every other state or territory), for the PM2.5 check"
-distribution_shape_sites,site_group,factor,Case-study group; NA outside the case study
-distribution_shape_sites,n_days,integer,Ordinary days at the site
-distribution_shape_sites,pct_filled_in,numeric,"At this site: % of days at or below zero, filled in with half the detection limit"
-distribution_shape_sites,pct_top_value,numeric,At this site: % of days on the most common value
-distribution_shape_sites,skewness,numeric,At this site: skewness of the fitting values; 0 for a normal curve
-distribution_shape_sites,kurtosis,numeric,At this site: kurtosis of the fitting values (Pearson form); 3 for a normal curve
-distribution_shape_sites,log_skewness,numeric,At this site: skewness after taking logs; 0 for a lognormal curve
-distribution_shape_sites,log_kurtosis,numeric,At this site: kurtosis after taking logs; 3 for a lognormal curve
-distribution_shape_sites,log_quantile_skew,numeric,"At this site: (P90 + P10 - 2 x P50) / (P90 - P10) of the logs; 0 when symmetric, and a few extreme days cannot drive it"
-distribution_shape_sites,spread_factor,numeric,At this site: exp(SD of the logs): how many times above or below its typical level a site usually swings
-distribution_shape_sites,p99_over_normal,numeric,At this site: actual 99th percentile / the 99th percentile of a normal curve with the same mean and SD
-distribution_shape_sites,p99_over_lognormal,numeric,At this site: actual 99th percentile / the 99th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_sites,p05_over_lognormal,numeric,At this site: actual 5th percentile / the 5th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_sites,pct_days_off_lognormal,numeric,At this site: % of days the site's own lognormal curve puts in the wrong quarter-log2 bin
-distribution_shape_sites,mean_miss_normal,numeric,Mean miss in SDs across nine percentiles from the site's normal curve
-distribution_shape_sites,mean_miss_lognormal,numeric,Mean miss in SDs across nine percentiles from the site's lognormal curve
-distribution_shape_sites,largest_miss_normal,numeric,Largest miss in SDs at any of the nine percentiles from the normal curve
-distribution_shape_sites,largest_miss_lognormal,numeric,Largest miss in SDs at any of the nine percentiles from the lognormal curve
-distribution_shape_sites,normal_p01_is_negative,logical,TRUE when a normal curve with the site's mean and SD puts P1 below zero
-distribution_shape_summary,scope,factor,National (all sites outside the near-zero rule) or Case study (per group)
-distribution_shape_summary,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO; CO is national only"
-distribution_shape_summary,site_group,factor,Case-study group; NA in national rows
-distribution_shape_summary,site_set,factor,"Ordinary days (main run), All days, or a check run on ordinary days"
-distribution_shape_summary,n_sites,integer,Sites in the row
-distribution_shape_summary,n_site_days,integer,Site-days in the row
-distribution_shape_summary,pct_sites_log_nearer_symmetry,numeric,% of sites whose skew is closer to zero after taking logs
-distribution_shape_summary,pct_sites_normal_p01_negative,numeric,% of sites where a normal curve puts the 1st percentile below zero
-distribution_shape_summary,pct_sites_lognormal_closer,numeric,% of sites with a smaller mean miss from a lognormal than from a normal curve
-distribution_shape_summary,pct_sites_lognormal_close,numeric,% of sites where no percentile misses the lognormal by more than 0.25 SDs
-distribution_shape_summary,pct_sites_normal_close,numeric,% of sites where no percentile misses the normal curve by more than 0.25 SDs
-distribution_shape_summary,skewness_median,numeric,Median across sites of skewness of the fitting values; 0 for a normal curve
-distribution_shape_summary,skewness_q1,numeric,25th percentile across sites of skewness of the fitting values; 0 for a normal curve
-distribution_shape_summary,skewness_q3,numeric,75th percentile across sites of skewness of the fitting values; 0 for a normal curve
-distribution_shape_summary,kurtosis_median,numeric,Median across sites of kurtosis of the fitting values (Pearson form); 3 for a normal curve
-distribution_shape_summary,kurtosis_q1,numeric,25th percentile across sites of kurtosis of the fitting values (Pearson form); 3 for a normal curve
-distribution_shape_summary,kurtosis_q3,numeric,75th percentile across sites of kurtosis of the fitting values (Pearson form); 3 for a normal curve
-distribution_shape_summary,log_skewness_median,numeric,Median across sites of skewness after taking logs; 0 for a lognormal curve
-distribution_shape_summary,log_skewness_q1,numeric,25th percentile across sites of skewness after taking logs; 0 for a lognormal curve
-distribution_shape_summary,log_skewness_q3,numeric,75th percentile across sites of skewness after taking logs; 0 for a lognormal curve
-distribution_shape_summary,log_kurtosis_median,numeric,Median across sites of kurtosis after taking logs; 3 for a lognormal curve
-distribution_shape_summary,log_kurtosis_q1,numeric,25th percentile across sites of kurtosis after taking logs; 3 for a lognormal curve
-distribution_shape_summary,log_kurtosis_q3,numeric,75th percentile across sites of kurtosis after taking logs; 3 for a lognormal curve
-distribution_shape_summary,log_quantile_skew_median,numeric,"Median across sites of (P90 + P10 - 2 x P50) / (P90 - P10) of the logs; 0 when symmetric, and a few extreme days cannot drive it"
-distribution_shape_summary,log_quantile_skew_q1,numeric,"25th percentile across sites of (P90 + P10 - 2 x P50) / (P90 - P10) of the logs; 0 when symmetric, and a few extreme days cannot drive it"
-distribution_shape_summary,log_quantile_skew_q3,numeric,"75th percentile across sites of (P90 + P10 - 2 x P50) / (P90 - P10) of the logs; 0 when symmetric, and a few extreme days cannot drive it"
-distribution_shape_summary,spread_factor_median,numeric,Median across sites of exp(SD of the logs): how many times above or below its typical level a site usually swings
-distribution_shape_summary,spread_factor_q1,numeric,25th percentile across sites of exp(SD of the logs): how many times above or below its typical level a site usually swings
-distribution_shape_summary,spread_factor_q3,numeric,75th percentile across sites of exp(SD of the logs): how many times above or below its typical level a site usually swings
-distribution_shape_summary,p99_over_normal_median,numeric,Median across sites of actual 99th percentile / the 99th percentile of a normal curve with the same mean and SD
-distribution_shape_summary,p99_over_normal_q1,numeric,25th percentile across sites of actual 99th percentile / the 99th percentile of a normal curve with the same mean and SD
-distribution_shape_summary,p99_over_normal_q3,numeric,75th percentile across sites of actual 99th percentile / the 99th percentile of a normal curve with the same mean and SD
-distribution_shape_summary,p99_over_lognormal_median,numeric,Median across sites of actual 99th percentile / the 99th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_summary,p99_over_lognormal_q1,numeric,25th percentile across sites of actual 99th percentile / the 99th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_summary,p99_over_lognormal_q3,numeric,75th percentile across sites of actual 99th percentile / the 99th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_summary,p05_over_lognormal_median,numeric,Median across sites of actual 5th percentile / the 5th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_summary,p05_over_lognormal_q1,numeric,25th percentile across sites of actual 5th percentile / the 5th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_summary,p05_over_lognormal_q3,numeric,75th percentile across sites of actual 5th percentile / the 5th percentile of a lognormal curve with the same log mean and SD
-distribution_shape_summary,pct_days_off_lognormal_median,numeric,Median across sites of % of days the site's own lognormal curve puts in the wrong quarter-log2 bin
-distribution_shape_summary,pct_days_off_lognormal_q1,numeric,25th percentile across sites of % of days the site's own lognormal curve puts in the wrong quarter-log2 bin
-distribution_shape_summary,pct_days_off_lognormal_q3,numeric,75th percentile across sites of % of days the site's own lognormal curve puts in the wrong quarter-log2 bin
-distribution_shape_summary,pct_top_value_median,numeric,Median across sites of % of days on the most common value
-distribution_shape_summary,pct_top_value_q1,numeric,25th percentile across sites of % of days on the most common value
-distribution_shape_summary,pct_top_value_q3,numeric,75th percentile across sites of % of days on the most common value
-distribution_shape_summary,pct_filled_in_median,numeric,"Median across sites of % of days at or below zero, filled in with half the detection limit"
-distribution_shape_summary,pct_filled_in_q1,numeric,"25th percentile across sites of % of days at or below zero, filled in with half the detection limit"
-distribution_shape_summary,pct_filled_in_q3,numeric,"75th percentile across sites of % of days at or below zero, filled in with half the detection limit"
-distribution_qq_points,scope,factor,National or Case study; main run on ordinary days
-distribution_qq_points,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO; CO is national only"
-distribution_qq_points,site_group,factor,Case-study group; NA in national rows
-distribution_qq_points,reference,character,Normal (plain values) or Lognormal (logs of the values)
-distribution_qq_points,percentile,numeric,Percentile compared
-distribution_qq_points,theoretical_z,numeric,SDs from the mean that a perfect curve puts this percentile
-distribution_qq_points,n_sites,integer,Sites summarised
-distribution_qq_points,median_observed_z,numeric,Median across sites of the SDs from the mean this percentile actually sits
-distribution_qq_points,q1_observed_z,numeric,25th percentile across sites of those SDs
-distribution_qq_points,q3_observed_z,numeric,75th percentile across sites of those SDs
-distribution_shape_histograms,scope,factor,National or Case study; main run on ordinary days
-distribution_shape_histograms,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO; CO is national only"
-distribution_shape_histograms,site_group,factor,Case-study group; NA in national rows
-distribution_shape_histograms,n_sites,integer,Sites summarised; each counts once
-distribution_shape_histograms,bin,numeric,Lower edge of the bin in log2 of value / site median
-distribution_shape_histograms,ratio_lower,numeric,Lower edge of the bin as a multiple of the site median
-distribution_shape_histograms,ratio_upper,numeric,Upper edge of the bin as a multiple of the site median
-distribution_shape_histograms,is_open_ended,logical,"TRUE for the two end bins, which also hold days beyond them"
-distribution_shape_histograms,pct_of_days,numeric,"% of days in the bin, averaged across sites"
-distribution_shape_histograms,pct_lognormal,numeric,"% of days each site's own lognormal curve puts in the bin, averaged across sites"
-distribution_fits,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-distribution_fits,site_id,character,AQS site ID; five-year sites outside the near-zero rule
-distribution_fits,local_site_name,character,Site name given by the reporting agency; can be NA
-distribution_fits,state_name,character,State or territory name
-distribution_fits,region,character,West (Census West region) or East (every other state or territory)
-distribution_fits,site_group,factor,Case-study group; NA outside the case study
-distribution_fits,site_set,factor,Ordinary days (main run) or a check; the 2b checks list only the sites they change
-distribution_fits,n_days,integer,Days fitted
-distribution_fits,aic_lognormal,numeric,AIC of the lognormal curve on value / site mean; compare within a site and check only
-distribution_fits,aic_gamma,numeric,AIC of the gamma curve on value / site mean; compare within a site and check only
-distribution_fits,aic_weibull,numeric,AIC of the Weibull curve on value / site mean; compare within a site and check only
-distribution_fits,aic_normal,numeric,"AIC of the normal curve on value / site mean, the reference beside the contest"
-distribution_fits,winner,character,"Lowest AIC among lognormal, gamma and Weibull"
-distribution_fits,winner_with_normal,character,Lowest AIC once the normal curve may compete
-distribution_fits,aic_gap,numeric,"AIC of the runner-up minus AIC of the winner, among the three curves"
-distribution_fits,lag1_correlation,numeric,Correlation of log values on consecutive calendar days; main run only; NA below 30 pairs
-distribution_fits,effective_days,numeric,"n x (1 - r) / (1 + r), at most n: independent days after links; main run only"
-distribution_fits,scaled_aic_gap,numeric,aic_gap x effective_days / n_days; main run only
-distribution_fits,winner_kept_share,numeric,Share of 100 two-week block resamples that keep the winner; NA when not resampled
-distribution_fits,winner_status,character,"Clear (share of 0.9 or more), No clear winner, or Not resampled"
-distribution_fits,spread_factor,numeric,exp(fitted SD of the logs): the usual multiple a site swings above or below its typical level
-distribution_fits,gamma_shape,numeric,Fitted gamma shape; below 1 means most days sit near the floor
-distribution_fits,weibull_shape,numeric,"Fitted Weibull shape; below 1 means most days sit near the floor, about 3.6 is nearly symmetric"
-distribution_fits,p99_over_lognormal,numeric,"Actual P99 / the fitted lognormal's P99; below 1, the curve overpredicts; NA below 200 days"
-distribution_fits,p99_over_gamma,numeric,Actual P99 / the fitted gamma's P99; NA below 200 days
-distribution_fits,p99_over_weibull,numeric,Actual P99 / the fitted Weibull's P99; NA below 200 days
-distribution_fits,p99_over_normal,numeric,Actual P99 / the fitted normal's P99; NA below 200 days
-distribution_fits,p99_over_winner,numeric,Actual P99 / the winner's P99; NA below 200 days
-distribution_fits,p05_over_winner,numeric,Actual P5 / the winner's P5; NA below 200 days
-distribution_fits,closest_at_p99,character,The curve of the three closest to the actual P99; NA below 200 days
-distribution_fits,ks_statistic,numeric,Kolmogorov-Smirnov distance from the winner; a statistic only: ties and links break its p-value
-distribution_fits,anderson_darling,numeric,Anderson-Darling statistic against the winner; a statistic only: ties and links break its p-value
-distribution_fit_summary,scope,factor,National (all sites outside the near-zero rule) or Case study (per group)
-distribution_fit_summary,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO; CO is national only"
-distribution_fit_summary,site_group,factor,Case-study group; NA in national rows
-distribution_fit_summary,site_set,factor,Ordinary days (main run) or a check; a check that changes nothing has no row
-distribution_fit_summary,n_sites,integer,Sites in the row
-distribution_fit_summary,n_site_days,integer,Site-days in the row
-distribution_fit_summary,wins_lognormal,integer,Sites where a lognormal wins among the three curves
-distribution_fit_summary,wins_gamma,integer,Sites where a gamma curve wins among the three curves
-distribution_fit_summary,wins_weibull,integer,Sites where a Weibull curve wins among the three curves
-distribution_fit_summary,wins_with_normal_lognormal,integer,Sites where a lognormal wins once the normal curve may compete
-distribution_fit_summary,wins_with_normal_gamma,integer,Sites where a gamma curve wins once the normal curve may compete
-distribution_fit_summary,wins_with_normal_weibull,integer,Sites where a Weibull curve wins once the normal curve may compete
-distribution_fit_summary,wins_with_normal_normal,integer,Sites where the normal curve wins once it may compete
-distribution_fit_summary,median_aic_gap,numeric,Median across sites of the AIC gap between winner and runner-up
-distribution_fit_summary,pct_sites_gap_decisive,numeric,% of sites with an AIC gap of 10 or more
-distribution_fit_summary,median_lag1_correlation,numeric,Median across sites of the day-to-day correlation of logs; main run only
-distribution_fit_summary,median_effective_days,numeric,Median across sites of the independent days after links; main run only
-distribution_fit_summary,median_scaled_aic_gap,numeric,Median across sites of the AIC gap scaled to those days; main run only
-distribution_fit_summary,pct_sites_scaled_gap_decisive,numeric,% of sites with a scaled AIC gap of 10 or more; main run only
-distribution_fit_summary,n_sites_resampled,integer,Sites whose winner was resampled; national rows count only the random sample
-distribution_fit_summary,pct_resampled_clear,numeric,% of resampled sites keeping their winner in 90%+ of runs; national: random 100
-distribution_fit_summary,median_winner_kept_share,numeric,"Median share of resamples keeping the winner, across resampled sites"
-distribution_fit_summary,spread_factor_median,numeric,Median across sites of the spread factor
-distribution_fit_summary,spread_factor_q1,numeric,25th percentile across sites of the spread factor
-distribution_fit_summary,spread_factor_q3,numeric,75th percentile across sites of the spread factor
-distribution_fit_summary,gamma_shape_median,numeric,Median across sites of the fitted gamma shape
-distribution_fit_summary,weibull_shape_median,numeric,Median across sites of the fitted Weibull shape
-distribution_fit_summary,n_sites_with_tail,integer,"Sites with 200 or more days, whose tail ratios are read"
-distribution_fit_summary,p99_over_lognormal_median,numeric,Median across sites of actual P99 / the lognormal's P99
-distribution_fit_summary,p99_over_gamma_median,numeric,Median across sites of actual P99 / the gamma's P99
-distribution_fit_summary,p99_over_weibull_median,numeric,Median across sites of actual P99 / the Weibull's P99
-distribution_fit_summary,p99_over_normal_median,numeric,Median across sites of actual P99 / the normal's P99
-distribution_fit_summary,p99_over_winner_median,numeric,Median across sites of actual P99 / the winner's P99
-distribution_fit_summary,p99_over_winner_q1,numeric,25th percentile across sites of actual P99 / the winner's P99
-distribution_fit_summary,p99_over_winner_q3,numeric,75th percentile across sites of actual P99 / the winner's P99
-distribution_fit_summary,p05_over_winner_median,numeric,Median across sites of actual P5 / the winner's P5
-distribution_fit_summary,pct_sites_winner_closest_at_p99,numeric,% of sites where the AIC winner is also the closest of the three at P99
-distribution_fit_summary,ks_statistic_median,numeric,Median across sites of the Kolmogorov-Smirnov distance from the winner
-distribution_fit_summary,anderson_darling_median,numeric,Median across sites of the Anderson-Darling statistic against the winner
-distribution_fit_checks,check,factor,"Censored (below-limit and rounding checks), Instrument (PM2.5 T640) or Group spread"
-distribution_fit_checks,version,character,"The censoring rule, the side of the instrument comparison, or the season of the group gap"
-distribution_fit_checks,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-distribution_fit_checks,site_id,character,AQS site ID; NA in Group spread rows
-distribution_fit_checks,local_site_name,character,Site name given by the reporting agency; can be NA
-distribution_fit_checks,site_group,factor,Case-study group; NA outside the case study
-distribution_fit_checks,comparison,character,Which group is subtracted from which; Group spread rows only
-distribution_fit_checks,n_days,integer,Days fitted; NA in Group spread rows
-distribution_fit_checks,pct_censored,numeric,% of days counted as below a limit; Censored rows only
-distribution_fit_checks,pct_warm_days,numeric,% of days from April to October; Instrument rows only
-distribution_fit_checks,aic_lognormal,numeric,AIC of the lognormal curve; compare within a site and version only
-distribution_fit_checks,aic_gamma,numeric,AIC of the gamma curve; compare within a site and version only
-distribution_fit_checks,aic_weibull,numeric,AIC of the Weibull curve; compare within a site and version only
-distribution_fit_checks,winner,character,Lowest AIC among the three curves under this version
-distribution_fit_checks,main_winner,character,The site's winner in the main run; Censored rows only
-distribution_fit_checks,is_same_winner,logical,TRUE when the censored winner equals the main winner; Censored rows only
-distribution_fit_checks,aic_gap,numeric,AIC of the runner-up minus AIC of the winner under this version
-distribution_fit_checks,spread_factor,numeric,exp(fitted SD of the logs) under this version
-distribution_fit_checks,main_spread_factor,numeric,The site's spread factor in the main run; Censored rows only
-distribution_fit_checks,p99_over_lognormal,numeric,"Actual P99 / the lognormal's P99 under this version; below 1, the curve overpredicts"
-distribution_fit_checks,p99_over_winner,numeric,Actual P99 / the winner's P99 under this version
-distribution_fit_checks,spread_first_group,numeric,Median site spread factor of the first group named in comparison
-distribution_fit_checks,spread_second_group,numeric,Median site spread factor of the second group named in comparison
-distribution_fit_checks,spread_gap,numeric,spread_first_group minus spread_second_group
-distribution_fit_checks,gap_low,numeric,"2.5th percentile of the gap across 1,000 same-date two-week block resamples"
-distribution_fit_checks,gap_high,numeric,97.5th percentile of the gap across those resamples
-distribution_fit_checks,gap_low_check_seed,numeric,gap_low under the second seed
-distribution_fit_checks,gap_high_check_seed,numeric,gap_high under the second seed
-distribution_fit_checks,seed_shift_share,numeric,"Largest move of either end between seeds, as a share of the range's width"
-distribution_tail_sites,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
-distribution_tail_sites,site_id,character,AQS site ID; five-year sites outside the near-zero rule
-distribution_tail_sites,local_site_name,character,Site name given by the reporting agency; can be NA
-distribution_tail_sites,state_name,character,State or territory name
-distribution_tail_sites,region,character,West (Census West region) or East (every other state or territory)
-distribution_tail_sites,site_group,factor,Case-study group; NA outside the case study
-distribution_tail_sites,site_set,factor,"Ordinary days, All days, Warm season (ozone) or Deer Park #2's censored fit"
-distribution_tail_sites,test,factor,"Limit (the short-term standard), P98 or P99 (the site's own percentile)"
-distribution_tail_sites,n_days,integer,Days measured in this set
-distribution_tail_sites,cut_value,numeric,"Limit: lowest reading above it after 2a's rounding. P98, P99: the site's percentile"
-distribution_tail_sites,curve_cut,numeric,"Where curves are read: half a step below a limit, or midway between days beside a percentile"
-distribution_tail_sites,actual_days,integer,Days above the level
-distribution_tail_sites,expected_lognormal,numeric,n_days x the lognormal curve's share above curve_cut
-distribution_tail_sites,expected_gamma,numeric,n_days x the gamma curve's share above curve_cut
-distribution_tail_sites,expected_weibull,numeric,n_days x the Weibull curve's share above curve_cut
-distribution_tail_sites,expected_normal,numeric,n_days x the normal curve's share above curve_cut; NA in the censored fit
-distribution_tail_sites,winner,character,"The lowest-AIC curve of the three in this set, as in distribution_fits"
-distribution_tail_sites,expected_winner,numeric,Expected days from the site's winner
-distribution_tail_sites,closest_curve,character,"The curve of the three closest to actual_days, on a log scale; NA with no actual days"
-distribution_tail_sites,is_judged,logical,"TRUE when the site has 10+ actual days and 200+ days, so its own ratio is read"
-distribution_tail_summary,scope,factor,National (all sites outside the near-zero rule) or Case study (per group)
-distribution_tail_summary,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO; CO is national only"
-distribution_tail_summary,site_group,factor,Case-study group; NA in national rows
-distribution_tail_summary,site_set,factor,Ordinary days (main run) or a check; a check that changes no days has no row
-distribution_tail_summary,test,factor,"Limit, P98 or P99"
-distribution_tail_summary,n_sites,integer,Sites in the row
-distribution_tail_summary,n_site_days,integer,Site-days in the row
-distribution_tail_summary,n_actual_days,integer,Site-days above the level
-distribution_tail_summary,pct_days_above,numeric,n_actual_days / n_site_days x 100
-distribution_tail_summary,n_sites_with_actual_days,integer,Sites with at least one day above the level
-distribution_tail_summary,pct_actual_in_top_sites,numeric,% of actual days held by the 10 busiest sites; NA with 10 sites or fewer
-distribution_tail_summary,total_expected_lognormal,numeric,"Days expected above the level, summed across sites, from the lognormal curve"
-distribution_tail_summary,total_expected_gamma,numeric,"Days expected above the level, summed across sites, from the gamma curve"
-distribution_tail_summary,total_expected_weibull,numeric,"Days expected above the level, summed across sites, from the Weibull curve"
-distribution_tail_summary,total_expected_normal,numeric,"Days expected above the level, summed across sites, from the normal curve"
-distribution_tail_summary,total_expected_winner,numeric,"Days expected above the level, summed across sites, from each site's AIC winner"
-distribution_tail_summary,ratio_total_lognormal,numeric,"Total expected days / actual days, from the lognormal curve"
-distribution_tail_summary,ratio_total_gamma,numeric,"Total expected days / actual days, from the gamma curve"
-distribution_tail_summary,ratio_total_weibull,numeric,"Total expected days / actual days, from the Weibull curve"
-distribution_tail_summary,ratio_total_normal,numeric,"Total expected days / actual days, from the normal curve"
-distribution_tail_summary,ratio_total_winner,numeric,"Total expected days / actual days, from each site's AIC winner"
-distribution_tail_summary,n_judged_sites,integer,Sites with 10+ actual days and 200+ days
-distribution_tail_summary,median_ratio_lognormal,numeric,"Median across judged sites of expected / actual days, from the lognormal curve"
-distribution_tail_summary,median_ratio_gamma,numeric,"Median across judged sites of expected / actual days, from the gamma curve"
-distribution_tail_summary,median_ratio_weibull,numeric,"Median across judged sites of expected / actual days, from the Weibull curve"
-distribution_tail_summary,median_ratio_normal,numeric,"Median across judged sites of expected / actual days, from the normal curve"
-distribution_tail_summary,median_ratio_winner,numeric,"Median across judged sites of expected / actual days, from each site's AIC winner"
-distribution_tail_summary,q1_ratio_winner,numeric,"25th percentile across judged sites of expected / actual days, from the winner"
-distribution_tail_summary,q3_ratio_winner,numeric,"75th percentile across judged sites of expected / actual days, from the winner"
-distribution_tail_summary,pct_within_25_lognormal,numeric,"% of judged sites with expected / actual between 0.8 and 1.25, from the lognormal curve"
-distribution_tail_summary,pct_within_25_gamma,numeric,"% of judged sites with expected / actual between 0.8 and 1.25, from the gamma curve"
-distribution_tail_summary,pct_within_25_weibull,numeric,"% of judged sites with expected / actual between 0.8 and 1.25, from the Weibull curve"
-distribution_tail_summary,pct_within_25_normal,numeric,"% of judged sites with expected / actual between 0.8 and 1.25, from the normal curve"
-distribution_tail_summary,pct_within_25_winner,numeric,"% of judged sites with expected / actual between 0.8 and 1.25, from each site's AIC winner"
-distribution_tail_summary,pct_closest_lognormal,numeric,% of judged sites where the lognormal is the closest of the three
-distribution_tail_summary,pct_closest_gamma,numeric,% of judged sites where the gamma curve is the closest of the three
-distribution_tail_summary,pct_closest_weibull,numeric,% of judged sites where the Weibull curve is the closest of the three
-distribution_tail_summary,pct_winner_closest,numeric,% of judged sites where the AIC winner is also the closest of the three
-distribution_tail_ranges,pollutant,factor,Ozone: the ranges cover case-study ozone only
-distribution_tail_ranges,test,character,Limit: days from 0.071 ppm
-distribution_tail_ranges,site_set,factor,Warm season or Ordinary days (year-round)
-distribution_tail_ranges,measure,character,"Days above the limit, %, or a curve's expected / actual days (winner: each site's own)"
-distribution_tail_ranges,site_group,character,Case-study group; NA in comparison rows
-distribution_tail_ranges,comparison,character,Which group is subtracted from which; NA in group rows
-distribution_tail_ranges,estimate,numeric,"The measure, or the gap in the measure between the two groups"
-distribution_tail_ranges,range_low,numeric,"2.5th percentile across 2,000 same-date two-week block resamples, curves refitted"
-distribution_tail_ranges,range_high,numeric,97.5th percentile across those resamples
-distribution_tail_ranges,reference,numeric,"1 for a group's ratio, 0 for a gap; NA for a group's share of days"
-distribution_tail_ranges,is_clear_of_reference,logical,TRUE when the range leaves out the reference; NA without one
-distribution_tail_ranges,range_low_check_seed,numeric,range_low under the second seed
-distribution_tail_ranges,range_high_check_seed,numeric,range_high under the second seed
-distribution_tail_ranges,seed_shift_share,numeric,"Largest move of either end between seeds, as a share of the range's width"
-distribution_tail_curves,site_group,factor,Case-study group
-distribution_tail_curves,value_ppm,numeric,"Warm-month ozone value, in ppm"
-distribution_tail_curves,n_site_days,integer,Warm-month ordinary site-days in the group
-distribution_tail_curves,n_actual_days,integer,Site-days at or above value_ppm
-distribution_tail_curves,pct_actual,numeric,n_actual_days / n_site_days x 100
-distribution_tail_curves,pct_lognormal,numeric,"% of site-days each site's lognormal puts above value_ppm less half a step, pooled"
-distribution_tail_curves,pct_gamma,numeric,"% of site-days each site's gamma curve puts above value_ppm less half a step, pooled"
-distribution_tail_curves,pct_weibull,numeric,"% of site-days each site's Weibull curve puts above value_ppm less half a step, pooled"
-distribution_tail_curves,pct_normal,numeric,"% of site-days each site's normal curve puts above value_ppm less half a step, pooled"
-distribution_design_value_years,site_group,factor,Case-study group
-distribution_design_value_years,site_id,character,AQS site ID of a five-year case-study ozone site
-distribution_design_value_years,local_site_name,character,Site name given by the reporting agency
-distribution_design_value_years,year,numeric,Calendar year
-distribution_design_value_years,season_days,integer,"Ozone-season days in EPA's file: all year in Houston, Mar to Nov in DFW"
-distribution_design_value_years,valid_days,integer,Days in the season with a daily maximum 8-hour value after 1a's cleaning
-distribution_design_value_years,completeness_pct,numeric,valid_days / season_days x 100 (Appendix U 4(b))
-distribution_design_value_years,epa_completeness_pct,numeric,"EPA's completeness for the year, whole percent; NA before 2023"
-distribution_design_value_years,completeness_matches_epa,logical,TRUE when completeness_pct rounded half up equals EPA's; NA before 2023
-distribution_design_value_years,days_outside_season,integer,"Days with data outside the season; in the top four days, out of completeness"
-distribution_design_value_years,event_days,integer,"Days in an events.csv window, kept as EPA keeps them"
-distribution_design_value_years,highest_ppm,numeric,"Highest daily maximum 8-hour ozone of the year, ppm"
-distribution_design_value_years,highest_date,Date,Date of highest_ppm; the earliest on a tie
-distribution_design_value_years,second_ppm,numeric,"Second-highest daily maximum 8-hour ozone, ppm"
-distribution_design_value_years,second_date,Date,Date of second_ppm
-distribution_design_value_years,third_ppm,numeric,"Third-highest daily maximum 8-hour ozone, ppm"
-distribution_design_value_years,third_date,Date,Date of third_ppm
-distribution_design_value_years,fourth_ppm,numeric,"Fourth-highest daily maximum 8-hour ozone (Appendix U 3(e)), ppm"
-distribution_design_value_years,fourth_date,Date,Date of fourth_ppm
-distribution_design_value_years,epa_fourth_ppm,numeric,"EPA's fourth-highest value for the year, ppm; NA before 2023"
-distribution_design_value_years,fourth_matches_epa,logical,TRUE when fourth_ppm equals EPA's; NA before 2023
-distribution_design_values,site_group,factor,Case-study group
-distribution_design_values,site_id,character,AQS site ID of a five-year case-study ozone site
-distribution_design_values,local_site_name,character,Site name given by the reporting agency
-distribution_design_values,first_year,numeric,First year of the three-year window
-distribution_design_values,last_year,numeric,Last year of the three-year window
-distribution_design_values,mean_fourth_ppm,numeric,"Mean of the three yearly fourth-highest values, before truncation, ppm"
-distribution_design_values,design_value_ppm,numeric,"mean_fourth_ppm truncated to three decimals (Appendix U 3(e)), ppm"
-distribution_design_values,mean_completeness_pct,numeric,Mean of the three yearly completeness_pct values
-distribution_design_values,lowest_completeness_pct,numeric,Lowest yearly completeness_pct in the window
-distribution_design_values,is_complete,logical,TRUE with a mean of 90% or more and every year at 75% or more (Appendix U 4(b))
-distribution_design_values,is_valid,logical,TRUE when is_complete or the design value is above 0.070 ppm (Appendix U 4(b))
-distribution_design_values,is_above_standard,logical,TRUE above 0.070 ppm: the site misses the standard (Appendix U 4(a))
-distribution_design_values,epa_design_value_ppm,numeric,"EPA's design value for the window from its 2023-2025 file, ppm"
-distribution_design_values,epa_is_valid,logical,TRUE when EPA lists the value as valid; NA before 2023-2025
-distribution_design_values,gap_to_epa_ppm,numeric,design_value_ppm - epa_design_value_ppm
-distribution_design_values,matches_epa,logical,TRUE when design_value_ppm equals EPA's
-distribution_robustness,finding_id,character,"R01 to R12, one per finding a Phase 3 figure makes"
-distribution_robustness,scope,character,National (five-year sites outside the near-zero rule) or Case study (warm-month ozone)
-distribution_robustness,figure,character,Figure that shows the finding
-distribution_robustness,finding,character,The finding in plain words
-distribution_robustness,check,character,"Main, a check from the summary records, or Second seed; a split check holds when both halves do"
-distribution_robustness,result,character,"Holds, Fails, or Does not apply (not run for the finding, or changes nothing it uses)"
-distribution_headlines,headline_id,character,"F01 onward, in section order"
-distribution_headlines,figure,character,"Figure that shows the number; NA for sections 1, 2 and 6, which have no figure for it"
-distribution_headlines,finding,character,"What the number measures, in plain words"
-distribution_headlines,subject,character,"Pollutant, group, site, curve or set the number belongs to"
-distribution_headlines,value,numeric,"The number: 3 decimals for ppm and spread factors, 2 otherwise, halves rounded up"
-distribution_headlines,unit,character,Unit of value
-distribution_headlines,ci_low,numeric,Lower end of the 95% range where the record gives one; NA otherwise
-distribution_headlines,ci_high,numeric,Upper end of the 95% range where the record gives one; NA otherwise
-distribution_headlines,source_table,character,CSV record in data/processed/phase3 the number comes from
-distribution_validation,check,character,"What section 7 checks: inputs, counts, fits, ranges, findings, design values or saved files"
-distribution_validation,observed,character,Value found in this run
-distribution_validation,expected,character,Value the check requires
-distribution_validation,passed,logical,TRUE when observed equals expected; the script stops otherwise
+design_value_years,site_group,factor,Case-study group
+design_value_years,site_id,character,AQS site ID of a five-year case-study ozone site
+design_value_years,local_site_name,character,Site name given by the reporting agency
+design_value_years,year,numeric,Calendar year
+design_value_years,season_days,integer,"Ozone-season days in EPA's file: all year in Houston, Mar to Nov in DFW"
+design_value_years,valid_days,integer,Days in the season with a daily maximum 8-hour value after 1a's cleaning
+design_value_years,completeness_pct,numeric,valid_days / season_days x 100 (Appendix U 4(b))
+design_value_years,epa_completeness_pct,numeric,"EPA's completeness for the year, whole percent; NA before 2023"
+design_value_years,completeness_matches_epa,logical,TRUE when completeness_pct rounded half up equals EPA's; NA before 2023
+design_value_years,days_outside_season,integer,"Days with data outside the season; in the top four days, out of completeness"
+design_value_years,event_days,integer,"Days in an events.csv window, kept as EPA keeps them"
+design_value_years,highest_ppm,numeric,"Highest daily maximum 8-hour ozone of the year, ppm"
+design_value_years,highest_date,Date,Date of highest_ppm; the earliest on a tie
+design_value_years,second_ppm,numeric,"Second-highest daily maximum 8-hour ozone, ppm"
+design_value_years,second_date,Date,Date of second_ppm
+design_value_years,third_ppm,numeric,"Third-highest daily maximum 8-hour ozone, ppm"
+design_value_years,third_date,Date,Date of third_ppm
+design_value_years,fourth_ppm,numeric,"Fourth-highest daily maximum 8-hour ozone (Appendix U 3(e)), ppm"
+design_value_years,fourth_date,Date,Date of fourth_ppm
+design_value_years,epa_fourth_ppm,numeric,"EPA's fourth-highest value for the year, ppm; NA before 2023"
+design_value_years,fourth_matches_epa,logical,TRUE when fourth_ppm equals EPA's; NA before 2023
+design_values,site_group,factor,Case-study group
+design_values,site_id,character,AQS site ID of a five-year case-study ozone site
+design_values,local_site_name,character,Site name given by the reporting agency
+design_values,first_year,numeric,First year of the three-year window
+design_values,last_year,numeric,Last year of the three-year window
+design_values,mean_fourth_ppm,numeric,"Mean of the three yearly fourth-highest values, before truncation, ppm"
+design_values,design_value_ppm,numeric,"mean_fourth_ppm truncated to three decimals (Appendix U 3(e)), ppm"
+design_values,mean_completeness_pct,numeric,Mean of the three yearly completeness_pct values
+design_values,lowest_completeness_pct,numeric,Lowest yearly completeness_pct in the window
+design_values,is_complete,logical,TRUE with a mean of 90% or more and every year at 75% or more (Appendix U 4(b))
+design_values,is_valid,logical,TRUE when is_complete or the design value is above 0.070 ppm (Appendix U 4(b))
+design_values,is_above_standard,logical,TRUE above 0.070 ppm: the site misses the standard (Appendix U 4(a))
+design_values,epa_design_value_ppm,numeric,"EPA's design value for the window from its 2023-2025 file, ppm"
+design_values,epa_is_valid,logical,TRUE when EPA lists the value as valid; NA before 2023-2025
+design_values,gap_to_epa_ppm,numeric,design_value_ppm - epa_design_value_ppm
+design_values,matches_epa,logical,TRUE when design_value_ppm equals EPA's
+design_value_validation,check,character,"What section 2 checks: the input, the design values or the saved files"
+design_value_validation,observed,character,Value found in this run
+design_value_validation,expected,character,Value the check requires
+design_value_validation,passed,logical,TRUE when observed equals expected; the script stops otherwise
+national_network_change,pollutant,factor,"PM2.5, Ozone, NO2, SO2 or CO"
+national_network_change,rows_first_year,integer,"Cleaned rows (instrument-days) in 2021, all sites nationwide"
+national_network_change,rows_last_year,integer,"Cleaned rows (instrument-days) in 2025, all sites nationwide"
+national_network_change,sites_first_year,integer,Sites reporting the pollutant in 2021
+national_network_change,sites_last_year,integer,Sites reporting the pollutant in 2025
+national_network_change,pct_change_rows,numeric,"Change in rows from 2021 to 2025, %"
+national_network_change,pct_change_sites,numeric,"Change in reporting sites from 2021 to 2025, %"
+national_network_change,n_sites_ever,integer,Sites reporting the pollutant in any study year
+national_network_change,n_five_year_sites,integer,Sites meeting the 75% completeness rule in all five study years
+national_network_change,pct_five_year,numeric,"Five-year sites as a share of n_sites_ever, %"

@@ -8,7 +8,6 @@ library(ggplot2)
 library(scales)
 library(patchwork)
 library(here)
-library(jsonlite)
 
 source(here("R", "utils.R"))
 
@@ -24,15 +23,11 @@ chart_ink[c("primary", "secondary", "muted", "grid", "axis")] <- c("#000000", "#
 
 chart_fills[c("accent", "other", "band")] <- c("#1D5D9B", "#B5B5B5", "#F2F2F2")
 
-chart_warm <- c(line = "#E3872D", text = "#B9621A", band = "#FCEEDF")
-
 site_group_colours[] <- c("#D55E00", "#0072B2", "#009E73")
 
 chart_sizes[c("key", "label")] <- c(7, 6.5)
 
 figures_dir <- here("figures", "phase2")
-
-panel_note_text <- element_text(colour = chart_ink[["secondary"]], size = 6.5, hjust = 0, margin = margin(t = 4))
 
 
 
@@ -43,14 +38,14 @@ records_dir <- file.path(processed_dir, "phase2")
 
 dir.create(records_dir, recursive = TRUE, showWarnings = FALSE)
 
-# hourly pollutants from 1d + hourly wind/temp from 1e, joined on site_id and datetime_utc
-hourly_files <- c("hourly_case_study.rds", "hourly_weather.rds")
+# hourly pollutants from 1c
+hourly_file <- "hourly_case_study.rds"
 
 hourly_pollutants <- c("Ozone", "NO2", "SO2")
 
 harris_groups_path <- here("data", "reference", "harris_site_channel_distance.csv")
 
-# distance rule from 1c. houston other sites in the transition band are closer to the channel than the rest so
+# distance rule from 1b. houston other sites in the transition band are closer to the channel than the rest so
 # one check drops them
 ship_channel_km <- 7.5
 
@@ -69,8 +64,8 @@ covered_month_share <- 0.75
 # the 2 texas events in the hourly data. 2b covers them so 2c keeps their hours out of the ordinary ones
 case_study_events <- c("Winter Storm Uri", "Hurricane Beryl")
 
-# copied from 2a CONFIG. weekday holidays apr-oct that weekend comparisons drop, NO2 on them looks
-# more like a sunday: memorial day, july 4th as observed and labor day
+# weekday holidays apr-oct that weekend comparisons drop, NO2 on them looks more like a sunday: memorial day
+# (last mon of may), july 4th as observed (fri if jul 4 is a sat, mon if it's a sun) and labor day (first mon of sep)
 weekday_holidays <- tibble(year = study_years) %>%
   mutate(july_4 = make_date(year, 7, 4)) %>%
   mutate(`Memorial Day` = floor_date(make_date(year, 5, 31), "week", week_start = 1)) %>%
@@ -96,7 +91,7 @@ afternoon_hours <- 12:16
 
 weekend_months <- 4:10
 
-# 95% ranges for the gaps like 2b section 7: days resampled 1,000 times in 14-day runs bc nearby
+# 95% ranges for the gaps like 2b section 6: days resampled 1,000 times in 14-day runs bc nearby
 # days share weather and aren't independent. the seed keeps the ranges the same every run
 bootstrap_block_days <- 14
 
@@ -112,60 +107,7 @@ so2_check_spike_ppb <- 10
 
 daytime_hours <- 9:17
 
-# wind + calm air (section 5). calm = under 0.5 m/s, EPA's starting threshold for wind sensors (1e). other
-# bands are in m/s
-wind_speed_breaks_ms <- c(0, 0.5, 1.5, 3, 5, Inf)
-
-wind_speed_bands <- c("Calm", "0.5 to 1.5", "1.5 to 3", "3 to 5", "5 or more")
-
-# each calm hour gets compared with windy hours at the same site, hour of day and month so time of day and season
-# cancel out. each cell needs at least this many windy hours
-min_windy_cell_hours <- 30
-
-# section 5 check only: hours on the new sonic sensors at the 5 sites that switched get dropped
-sensor_check_level <- "Without new wind sensors"
-
-# pollution roses + source directions (section 6). the land-cut channel from 1c's map file, to find which way
-# it is from each site
-channel_path <- here("data", "reference", "ship_channel.geojson")
-
-land_cut_sections <- c(
-  "CESWG_HS_04_MPE",
-  "CESWG_HS_05_ECB",
-  "CESWG_HS_06_CBB",
-  "CESWG_HS_07_BGB",
-  "CESWG_HS_08_GHB",
-  "CESWG_HS_09_HSB",
-  "CESWG_HS_0A_TPB",
-  "CESWG_HS_10_SBT",
-  "CESWG_HS_11_HTB",
-  "CESWG_HS_12_UTB",
-  "CESWG_HS_8A_TPH",
-  "CESWG_HS_9A_TPC"
-)
-
-km_per_lat_degree <- 110.574
-
-km_per_lon_degree_houston <- 111.320 * cos(29.7 * pi / 180)
-
-min_sector_hours <- 200
-
-# shared houston wind for the Ox gap = vector mean of the houston sites' own sensors. an hour needs at least
-# 3 sites and a mean speed of 0.5+ m/s (the calm threshold) to get a direction
-min_wind_sites <- 3
-
-quadrant_sectors <- tibble(
-  wind_sector = seq(0, 330, 30),
-  quadrant = c("North", "North", "East", "East", "East", "South", "South", "South", "West", "West", "West", "North")
-)
-
-east_sectors <- quadrant_sectors$wind_sector[quadrant_sectors$quadrant == "East"]
-
-southwest_sectors <- c(210, 240)
-
-compass_names <- c("N", "NNE", "ENE", "E", "ESE", "SSE", "S", "SSW", "WSW", "W", "WNW", "NNW")
-
-# section 7 redraws the headline 95% ranges with a 2nd seed, if an end moves more than this share of the range's
+# section 5 redraws the headline 95% ranges with a 2nd seed, if an end moves more than this share of the range's
 # width validation fails, like 2b
 bootstrap_check_seed <- 2027
 
@@ -176,18 +118,13 @@ stopifnot(
   "The SO2 check cutoff is above the main one" = so2_check_spike_ppb > so2_spike_ppb,
   "The cycle pollutants are hourly pollutants" = all(cycle_pollutants %in% hourly_pollutants),
   "The morning and afternoon windows do not overlap" = !any(morning_hours %in% afternoon_hours),
-  "1c has written the Harris site groups (run 1c first)" = file.exists(harris_groups_path),
+  "1b has written the Harris site groups (run 1b first)" = file.exists(harris_groups_path),
   "The transition band starts at the Ship Channel cutoff" = ship_channel_km < transition_km,
   "Both events are in events.csv" = all(case_study_events %in% read_events()$event_name),
   "Three holidays in each study year, all on weekdays" =
     nrow(weekday_holidays) == 3 * length(study_years) && all(wday(weekday_holidays$date_local, week_start = 1) <= 5),
   "Holiday dates match the federal calendar" =
     all(ymd(c("2021-05-31", "2021-07-05", "2023-07-04", "2025-05-26", "2025-09-01")) %in% weekday_holidays$date_local),
-  "Five wind speed bands, the first one calm (below 0.5 m/s)" =
-    length(wind_speed_bands) == length(wind_speed_breaks_ms) - 1 && wind_speed_breaks_ms[2] == 0.5,
-  "Four quadrants of three sectors each" = all(count(quadrant_sectors, quadrant)$n == 3) && nrow(quadrant_sectors) == 12,
-  "The southwest sectors are among the 12" = all(southwest_sectors %in% quadrant_sectors$wind_sector),
-  "East wind covers the sectors centred on 60°, 90° and 120°" = identical(east_sectors, c(60, 90, 120)),
   "The seed check uses a different seed" = bootstrap_check_seed != bootstrap_seed
 )
 
@@ -196,12 +133,8 @@ stopifnot(
 # 1. HOURLY SITES, COVERAGE AND FLAGS ----
 hourly_case_study <- read_rds(file.path(processed_dir, "hourly_case_study.rds"))
 
-hourly_weather <- read_rds(file.path(processed_dir, "hourly_weather.rds"))
-
-input_rows <- c(nrow(hourly_case_study), nrow(hourly_weather))
-
 input_check <- read_csv(manifest_path, col_types = manifest_col_types) %>%
-  filter(file %in% hourly_files) %>%
+  filter(file == hourly_file) %>%
   mutate(md5_on_disk = unname(tools::md5sum(file.path(processed_dir, file))))
 
 harris_groups <- read_csv(
@@ -222,12 +155,12 @@ harris_groups <- read_csv(
 monitors <- hourly_case_study %>%
   distinct(site_group, region, site_id, local_site_name, pollutant)
 
-# houston sites must have the group 1c set from distance, a mismatch means 1d ran before the latest 1c
+# houston sites must have the group 1b set from distance, a mismatch means 1c ran before the latest 1b
 houston_group_check <- monitors %>%
   filter(region == "Houston") %>%
   distinct(site_id, site_group) %>%
   inner_join(
-    select(harris_groups, site_id, group_from_1c = site_group, memo_site_group),
+    select(harris_groups, site_id, group_from_1b = site_group, memo_site_group),
     by = "site_id", relationship = "one-to-one"
   )
 
@@ -236,50 +169,28 @@ houston_site_count <- n_distinct(monitors$site_id[monitors$region == "Houston"])
 event_names <- unique(na.omit(hourly_case_study$event_name))
 
 stopifnot(
-  "The manifest lists both hourly files" = setequal(input_check$file, hourly_files),
-  "The inputs match the manifest (rerun 1d and 1e if not)" = all(input_check$md5 == input_check$md5_on_disk),
-  "Row counts match the manifest" = identical(input_check$rows[match(hourly_files, input_check$file)], input_rows),
+  "The manifest lists the hourly file once" = nrow(input_check) == 1,
+  "The input matches the manifest (rerun 1c if not)" = input_check$md5 == input_check$md5_on_disk,
+  "Row count matches the manifest" = input_check$rows == nrow(hourly_case_study),
   "16 monitors at 9 sites" = nrow(monitors) == 16 && n_distinct(monitors$site_id) == 9,
   "Only ozone, NO2 and SO2" = setequal(monitors$pollutant, hourly_pollutants),
   "Every group has a chart colour" = all(monitors$site_group %in% names(site_group_colours)),
   "One row per monitor and hour" = !anyDuplicated(hourly_case_study[c("site_id", "pollutant", "datetime_utc")]),
-  "One weather row per site and hour" = !anyDuplicated(hourly_weather[c("site_id", "datetime_utc")]),
-  "Weather covers the same 9 sites" = setequal(hourly_weather$site_id, monitors$site_id),
-  "Every Houston hourly site has a distance from 1c" = nrow(houston_group_check) == houston_site_count,
-  "Houston groups match 1c (rerun 1d after 1c if not)" = all(houston_group_check$site_group == houston_group_check$group_from_1c),
+  "Every Houston hourly site has a distance from 1b" = nrow(houston_group_check) == houston_site_count,
+  "Houston groups match 1b (rerun 1c after 1b if not)" = all(houston_group_check$site_group == houston_group_check$group_from_1b),
   "The memo-list grouping moves no hourly site" = all(houston_group_check$site_group == houston_group_check$memo_site_group),
   "The hourly events are Uri and Beryl" = setequal(event_names, case_study_events)
 )
 
-# wind + temp for the same site and hour. harvard street has bayland park's temp and croquet's wind (1e)
-weather_columns <- hourly_weather %>%
-  select(
-    site_id, datetime_utc, weather_datetime_local = datetime_local, temp_c, temp_source_site, wind_speed_ms, wind_dir_deg,
-    wind_sector, wind_u_ms, wind_v_ms, wind_source_site, is_calm, is_wind_spike, is_sonic_wind
-  )
-
 hourly <- hourly_case_study %>%
   mutate(site_group = factor(site_group, levels = names(site_group_colours))) %>%
-  mutate(pollutant = factor(pollutant, levels = hourly_pollutants)) %>%
-  left_join(weather_columns, by = c("site_id", "datetime_utc"), relationship = "many-to-one")
-
-stopifnot(
-  "The join keeps every pollutant hour" = nrow(hourly) == nrow(hourly_case_study),
-  "Matched hours agree on local time" = all(hourly$weather_datetime_local == hourly$datetime_local, na.rm = TRUE),
-  "Every hour with a wind sector has a calm flag" = all(is.na(hourly$wind_sector) == is.na(hourly$is_calm))
-)
-
-hourly <- hourly %>%
-  select(-weather_datetime_local)
+  mutate(pollutant = factor(pollutant, levels = hourly_pollutants))
 
 # hour rules every later section uses. a valid day follows the daily rule (ozone: 13 of 17 8-hr means, NO2 and SO2: 18
-# of 24 hours). ordinary hours also skip uri, beryl and wildfire-flagged hours. direction hours have a wind
-# direction, minus calm hours (direction's unreliable) and the one wind-spike hour
+# of 24 hours). ordinary hours also skip uri, beryl and wildfire-flagged hours
 hourly <- hourly %>%
   mutate(is_valid_day = if_else(pollutant == "Ozone", coalesce(is_valid_ozone_day, FALSE), is_complete_day)) %>%
   mutate(is_ordinary_hour = is_valid_day & is.na(event_name) & !is_wildfire_flagged) %>%
-  mutate(has_wind = !is.na(wind_sector)) %>%
-  mutate(is_direction_hour = has_wind & !coalesce(is_calm, FALSE) & !coalesce(is_wind_spike, FALSE)) %>%
   mutate(is_weekday_holiday = date_local %in% weekday_holidays$date_local)
 
 site_roles <- monitors %>%
@@ -308,30 +219,8 @@ relocation_starts <- hourly %>%
   filter(is_post_relocation) %>%
   summarise(relocated_from = min(date_local), .by = c(site_id, pollutant))
 
-own_wind_days <- hourly_weather %>%
-  filter(!is.na(wind_sector), wind_source_site == site_id) %>%
-  distinct(site_id, date_local)
-
-sonic_wind_starts <- hourly_weather %>%
-  filter(is_sonic_wind) %>%
-  summarise(sonic_wind_from = min(date_local), .by = site_id) %>%
-  inner_join(
-    summarise(own_wind_days, first_own_wind = min(date_local), .by = site_id),
-    by = "site_id", relationship = "one-to-one"
-  ) %>%
-  filter(sonic_wind_from > first_own_wind) %>%
-  select(site_id, sonic_wind_from)
-
-wind_gaps <- hourly_weather %>%
-  filter(!is.na(wind_sector)) %>%
-  distinct(site_id, date_local) %>%
-  arrange(site_id, date_local) %>%
-  mutate(gap_days = as.numeric(date_local - lag(date_local)) - 1, .by = site_id) %>%
-  summarise(longest_wind_gap_days = max(gap_days, na.rm = TRUE), .by = site_id)
-
 print(method_change_starts)
 print(relocation_starts)
-print(sonic_wind_starts)
 
 stopifnot(
   "Only Harvard Street NO2 changed method, from 2024-04-22" =
@@ -339,9 +228,7 @@ stopifnot(
     method_change_starts$pollutant == "NO2" && method_change_starts$method_change_from == ymd("2024-04-22"),
   "Deer Park #2 is flagged from 2025-05-30 for all three pollutants" =
     nrow(relocation_starts) == 3 && all(relocation_starts$site_id == "48-201-1039") &&
-    all(relocation_starts$relocated_from == ymd("2025-05-30")),
-  "Five sites switched to a sonic wind sensor" = nrow(sonic_wind_starts) == 5,
-  "Harvard Street has no wind sensor of its own" = !"48-201-0417" %in% own_wind_days$site_id
+    all(relocation_starts$relocated_from == ymd("2025-05-30"))
 )
 
 year_hours <- tibble(year = study_years) %>%
@@ -355,14 +242,6 @@ hours_per_year <- hourly %>%
   mutate(year = str_c("pct_hours_", year)) %>%
   select(site_id, pollutant, year, pct_hours) %>%
   pivot_wider(names_from = year, values_from = pct_hours, values_fill = 0)
-
-# ordinary hours with a usable direction in each of the 12 sectors. a rose is only as good as its
-# emptiest sector, so the smallest count is kept
-sector_hours <- hourly %>%
-  filter(is_ordinary_hour, is_direction_hour) %>%
-  count(site_id, pollutant, wind_sector) %>%
-  complete(nesting(site_id, pollutant), wind_sector = seq(0, 330, 30), fill = list(n = 0L)) %>%
-  summarise(min_sector_hours = min(n), .by = c(site_id, pollutant))
 
 hourly_inventory <- hourly %>%
   summarise(
@@ -378,25 +257,16 @@ hourly_inventory <- hourly %>%
     n_post_method_change_hours = sum(is_post_method_change),
     n_post_relocation_hours = sum(is_post_relocation),
     pct_below_mdl = round(100 * mean(below_mdl), 1),
-    pct_with_temperature = round(100 * mean(!is.na(temp_c)), 1),
-    pct_with_wind = round(100 * mean(has_wind), 1),
-    wind_from_site = wind_source_site[has_wind][1],
-    pct_calm = round(100 * mean(is_calm[has_wind]), 1),
-    n_direction_hours = sum(is_ordinary_hour & is_direction_hour),
     .by = c(site_group, region, site_id, local_site_name, pollutant)
   )
 
 hourly_inventory <- hourly_inventory %>%
   mutate(pct_hours = round(100 * n_hours / possible_hours, 1)) %>%
   mutate(pct_ordinary_hours = round(100 * n_ordinary_hours / possible_hours, 1)) %>%
-  mutate(pct_direction_hours = round(100 * n_direction_hours / possible_hours, 1)) %>%
   left_join(hours_per_year, by = c("site_id", "pollutant"), relationship = "one-to-one") %>%
-  left_join(sector_hours, by = c("site_id", "pollutant"), relationship = "one-to-one") %>%
   left_join(select(site_roles, site_id, km_to_channel, distance_band, in_transition_band), by = "site_id", relationship = "many-to-one") %>%
   left_join(method_change_starts, by = c("site_id", "pollutant"), relationship = "one-to-one") %>%
-  left_join(relocation_starts, by = c("site_id", "pollutant"), relationship = "one-to-one") %>%
-  left_join(sonic_wind_starts, by = "site_id", relationship = "many-to-one") %>%
-  left_join(wind_gaps, by = "site_id", relationship = "many-to-one")
+  left_join(relocation_starts, by = c("site_id", "pollutant"), relationship = "one-to-one")
 
 hourly_inventory <- hourly_inventory %>%
   mutate(
@@ -413,14 +283,12 @@ hourly_inventory <- hourly_inventory %>%
     site_group, region, site_id, local_site_name, pollutant, km_to_channel, distance_band, in_transition_band,
     left_out_in_checks, method_codes, method_change_from, relocated_from, first_hour, last_hour, n_hours, pct_hours,
     starts_with("pct_hours_"), n_valid_day_hours, n_event_hours, n_wildfire_hours, n_ordinary_hours, pct_ordinary_hours,
-    n_holiday_hours, n_post_method_change_hours, n_post_relocation_hours, pct_below_mdl, pct_with_temperature,
-    pct_with_wind, wind_from_site, sonic_wind_from, longest_wind_gap_days, pct_calm, n_direction_hours,
-    pct_direction_hours, min_sector_hours
+    n_holiday_hours, n_post_method_change_hours, n_post_relocation_hours, pct_below_mdl
   ) %>%
   arrange(pollutant, site_group, local_site_name)
 
 hourly_inventory %>%
-  select(pollutant, site_group, local_site_name, pct_hours, pct_ordinary_hours, pct_with_wind, pct_calm, pct_direction_hours, min_sector_hours) %>%
+  select(pollutant, site_group, local_site_name, pct_hours, pct_ordinary_hours, pct_below_mdl) %>%
   print(n = Inf, width = Inf)
 
 stopifnot(
@@ -428,12 +296,10 @@ stopifnot(
   "The inventory holds every hour" = sum(hourly_inventory$n_hours) == nrow(hourly),
   "142 wildfire-flagged ozone hours" = sum(hourly_inventory$n_wildfire_hours) == 142,
   "14,108 Harvard Street NO2 hours after the method change" = sum(hourly_inventory$n_post_method_change_hours) == 14108,
-  "Every monitor has temperature on at least 97% of its hours" = all(hourly_inventory$pct_with_temperature >= 97),
-  "Every monitor has wind in all 12 sectors on at least 300 ordinary hours each" = all(hourly_inventory$min_sector_hours >= 300),
   "Ordinary hours are a subset of all hours" = all(hourly_inventory$n_ordinary_hours <= hourly_inventory$n_valid_day_hours)
 )
 
-# same hours under each check, stacked with a site_set label. reused in sections 2 to 6, only pass the columns a
+# same hours under each check, stacked with a site_set label. reused in sections 2 to 4, only pass the columns a
 # step needs bc 4 copies of the full table won't fit in memory nicely
 hourly_site_sets <- function(hours) {
   versions <- list(
@@ -510,7 +376,6 @@ hour_funnel <- hourly %>%
     all_hours = n(),
     valid_day_hours = sum(is_valid_day),
     ordinary_hours = sum(is_ordinary_hour),
-    with_wind_direction = sum(is_ordinary_hour & is_direction_hour),
     .by = c(pollutant, site_group)
   ) %>%
   arrange(pollutant, site_group)
@@ -518,7 +383,7 @@ hour_funnel <- hourly %>%
 print(hour_funnel)
 
 funnel_totals <- hour_funnel %>%
-  summarise(across(c(all_hours, valid_day_hours, ordinary_hours, with_wind_direction), sum))
+  summarise(across(c(all_hours, valid_day_hours, ordinary_hours), sum))
 
 print(funnel_totals)
 
@@ -526,8 +391,7 @@ stopifnot(
   "The funnel starts from all 661,545 pollutant-hours" = funnel_totals$all_hours == nrow(hourly_case_study),
   "Each rule keeps fewer hours than the one before" =
     funnel_totals$valid_day_hours <= funnel_totals$all_hours &&
-    funnel_totals$ordinary_hours <= funnel_totals$valid_day_hours &&
-    funnel_totals$with_wind_direction <= funnel_totals$ordinary_hours
+    funnel_totals$ordinary_hours <= funnel_totals$valid_day_hours
 )
 
 short_site_name <- function(local_site_name) {
@@ -536,30 +400,13 @@ short_site_name <- function(local_site_name) {
     str_remove(" Airport Executive$")
 }
 
-transition_names <- short_site_name(monitors$local_site_name[monitors$site_id %in% transition_sites]) %>%
-  unique()
-
-bold_row_label <- function(row_keys) {
-  names_only <- str_remove(row_keys, "^[^|]*\\|")
-  parse(text = if_else(names_only %in% transition_names, sprintf('bold("%s")', names_only), sprintf('"%s"', names_only)))
-}
-
-layer_levels <- c(hourly_pollutants, "Wind")
-
 pollutant_months <- hourly %>%
   mutate(month_start = floor_date(date_local, "month")) %>%
   mutate(layer = as.character(pollutant)) %>%
   count(layer, site_id, local_site_name, site_group, month_start, name = "n_hours")
 
-wind_months <- hourly_weather %>%
-  filter(!is.na(wind_sector), wind_source_site == site_id) %>%
-  mutate(site_group = factor(site_group, levels = names(site_group_colours))) %>%
-  mutate(month_start = floor_date(date_local, "month")) %>%
-  mutate(layer = "Wind") %>%
-  count(layer, site_id, local_site_name, site_group, month_start, name = "n_hours")
-
-coverage_tiles <- bind_rows(pollutant_months, wind_months) %>%
-  mutate(layer = factor(layer, levels = layer_levels)) %>%
+coverage_tiles <- pollutant_months %>%
+  mutate(layer = factor(layer, levels = hourly_pollutants)) %>%
   mutate(month_days = unname(days_in_month(month_start))) %>%
   mutate(month_mid = month_start + month_days / 2) %>%
   mutate(share = n_hours / (24 * month_days)) %>%
@@ -583,19 +430,15 @@ relocation_site <- relocation_starts$site_id[1]
 
 coverage_marks <- bind_rows(
   transmute(method_change_starts, layer = as.character(pollutant), site_id, mark_date = method_change_from, mark_colour = chart_ink[["primary"]]),
-  transmute(sonic_wind_starts, layer = "Wind", site_id, mark_date = sonic_wind_from, mark_colour = chart_ink[["primary"]]),
-  tibble(layer = layer_levels, site_id = relocation_site, mark_date = relocation_date, mark_colour = chart_fills[["accent"]])
+  tibble(layer = hourly_pollutants, site_id = relocation_site, mark_date = relocation_date, mark_colour = chart_fills[["accent"]])
 ) %>%
-  mutate(layer = factor(layer, levels = layer_levels)) %>%
+  mutate(layer = factor(layer, levels = hourly_pollutants)) %>%
   inner_join(select(coverage_rows, layer, site_id, row_key), by = c("layer", "site_id"), relationship = "many-to-one")
 
-partial_months <- coverage_tiles %>%
-  filter(!is_covered)
-
 stopifnot(
-  "24 coverage rows: 6 ozone, 6 NO2, 4 SO2 and 8 own wind sensors" =
-    nrow(coverage_rows) == 24 && identical(as.integer(table(coverage_rows$layer)), c(6L, 6L, 4L, 8L)),
-  "Every mark sits on a coverage row" = nrow(coverage_marks) == 1 + 5 + 4,
+  "16 coverage rows: 6 ozone, 6 NO2 and 4 SO2" =
+    nrow(coverage_rows) == 16 && identical(as.integer(table(coverage_rows$layer)), c(6L, 6L, 4L)),
+  "Every mark sits on a coverage row" = nrow(coverage_marks) == 1 + 3,
   "No month holds more hours than it has" = all(coverage_tiles$share <= 1)
 )
 
@@ -609,8 +452,8 @@ coverage_panel <- ggplot(coverage_tiles) +
     limits = c(study_start, study_end + 1), breaks = make_date(study_years, 1, 1), labels = \(x) year(x),
     expand = expansion(mult = 0.01)
   ) +
-  scale_y_discrete(labels = bold_row_label) +
-  labs(title = panel_label(1, "Coverage by month"), subtitle = "Months with data from each instrument", x = NULL, y = NULL) +
+  scale_y_discrete(labels = \(row_keys) str_remove(row_keys, "^[^|]*\\|")) +
+  labs(title = "Coverage by month", subtitle = "Months with data from each monitor", x = NULL, y = NULL) +
   theme_paper() +
   theme(
     panel.grid.major.y = element_blank(),
@@ -622,117 +465,29 @@ coverage_panel <- ggplot(coverage_tiles) +
       margin = margin(l = 5)
     )
   )
-
-analysis_rows <- hourly_inventory %>%
-  mutate(short_name = short_site_name(local_site_name)) %>%
-  arrange(pollutant, site_group, short_name) %>%
-  mutate(row_key = str_c(pollutant, "|", short_name)) %>%
-  mutate(row_key = factor(row_key, levels = rev(row_key))) %>%
-  mutate(group_colour = unname(site_group_colours[as.character(site_group)]))
-
-analysis_x_low <- 20 * floor((min(analysis_rows$pct_direction_hours) - 10) / 20)
-
-# arrows go from ordinary hours to the ones left with a wind direction, so each line reads as hours lost. gaps under
-# 4 pts are too short for an arrowhead so they get a plain line
-long_drops <- analysis_rows %>%
-  filter(pct_ordinary_hours - pct_direction_hours >= 4)
-
-short_drops <- analysis_rows %>%
-  filter(pct_ordinary_hours - pct_direction_hours < 4)
-
-top_row <- analysis_rows %>%
-  filter(row_key == last(levels(row_key)))
-
-mark_labels <- bind_rows(
-  transmute(top_row, pollutant, row_key, x = pct_ordinary_hours - 2, label = "Ordinary", hjust = 0.5),
-  transmute(top_row, pollutant, row_key, x = pct_direction_hours + 3, label = "With wind", hjust = 1)
-)
-
-analysis_panel <- ggplot(analysis_rows, aes(y = row_key)) +
-  geom_blank(aes(x = pct_ordinary_hours)) +
-  geom_segment(
-    data = long_drops, aes(x = pct_ordinary_hours - 1.2, xend = pct_direction_hours + 1.6, yend = row_key),
-    colour = chart_ink[["axis"]], linewidth = 0.6, arrow = arrow(length = unit(3, "pt"), type = "closed")
-  ) +
-  geom_segment(
-    data = short_drops, aes(x = pct_direction_hours, xend = pct_ordinary_hours, yend = row_key),
-    colour = chart_ink[["axis"]], linewidth = 0.6
-  ) +
-  geom_text(
-    data = mark_labels, aes(x = x, label = label, hjust = hjust), position = position_nudge(y = 0.62),
-    family = chart_fonts[["mono"]], size = (chart_sizes[["kicker"]] - 0.8) / .pt, colour = chart_fills[["accent"]]
-  ) +
-  geom_point(
-    aes(x = pct_direction_hours, colour = group_colour, shape = unname(site_group_open_shapes[as.character(site_group)])),
-    size = 1.8, stroke = 0.7
-  ) +
-  geom_point(aes(x = pct_ordinary_hours, colour = group_colour, shape = unname(site_group_shapes[as.character(site_group)])), size = 1.8) +
-  scale_shape_identity() +
-  geom_text(
-    aes(x = pct_direction_hours, label = sprintf("%.0f", pct_direction_hours)), hjust = 1.7,
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_ink[["muted"]]
-  ) +
-  geom_text(
-    aes(x = pct_ordinary_hours, label = sprintf("%.0f", pct_ordinary_hours)), hjust = -0.7,
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_ink[["secondary"]]
-  ) +
-  facet_grid(pollutant ~ ., scales = "free_y", space = "free_y", labeller = as_labeller(pretty_text)) +
-  scale_colour_identity() +
-  scale_x_continuous(
-    limits = c(analysis_x_low, 100), breaks = seq(analysis_x_low, 100, 20), labels = \(x) str_c(x, "%"),
-    expand = expansion(mult = c(0.02, 0.1))
-  ) +
-  scale_y_discrete(labels = bold_row_label, expand = expansion(add = c(0.6, 1.2))) +
-  labs(
-    title = panel_label(2, "Hours for analysis"),
-    subtitle = sprintf("Share of all %s hours, 2021 to 2025", comma(possible_hours)),
-    x = NULL,
-    y = NULL
-  ) +
-  theme_paper() +
-  theme(
-    panel.grid.major.y = element_blank(),
-    panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-    panel.spacing = unit(5, "pt"),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3),
-    strip.text.y = element_text(
-      angle = 0, hjust = 0, family = chart_fonts[["mono"]], colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]],
-      margin = margin(l = 5)
-    )
-  )
-
-thinnest_wind <- hourly_inventory %>%
-  slice_min(pct_direction_hours, n = 1, with_ties = FALSE)
 
 stopifnot(
-  "Every group reports together in at least the share the title gives" = all(main_same_hour$pct_every_group >= main_coverage_floor),
-  "The thinnest wind record has a long gap in its wind" = thinnest_wind$longest_wind_gap_days > 300
+  "Every group reports together in at least the share the title gives" = all(main_same_hour$pct_every_group >= main_coverage_floor)
 )
 
 coverage_figure <- tagged_figure(
-  list(coverage_panel, analysis_panel),
+  list(coverage_panel),
   tribble(
     ~mark,    ~colour,                                      ~label,                          ~row,
     "square", site_group_colours[["Houston Ship Channel"]], "Ship Channel",                  1,
     "square", site_group_colours[["Houston other"]],        "Houston other",                 1,
     "square", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth",             1,
     "square", chart_fills[["other"]],                       "Month under 75% of hours",         2,
-    "tick",   chart_ink[["primary"]],                       "Method change or new sensor",   2,
+    "tick",   chart_ink[["primary"]],                       "Method change",                 2,
     "tick",   chart_fills[["accent"]],                      "Deer Park #2 move",             2
   ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly data, %s to %s. Ordinary hours: full days outside Winter Storm Uri, Hurricane Beryl and smoke. (b) Arrows: ",
-      "hours lost for lack of a wind direction, calm or missing. Bold: Harvard Street, which uses Croquet's wind."
-    ),
-    min(study_years), max(study_years)
-  ),
-  widths = c(1.55, 1)
+  source_note = sprintf("Source: EPA AQS hourly data, %s to %s.", min(study_years), max(study_years)),
+  ncol = 1
 )
 
 dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
 
-save_figure(coverage_figure, "2c.01_coverage.png", 6.9)
+save_figure(coverage_figure, "2c.01_coverage.png", 4.8)
 
 # inventory saved now as a CSV so u can open it while building later sections
 inventory_records <- list(
@@ -748,7 +503,7 @@ inventory_dictionary <- tribble(
   "case_study_hourly_inventory", "site_id",                    "AQS site ID: state-county-site",
   "case_study_hourly_inventory", "local_site_name",            "Site name given by the reporting agency",
   "case_study_hourly_inventory", "pollutant",                  "Ozone, NO2 or SO2",
-  "case_study_hourly_inventory", "km_to_channel",              "Distance to the land-cut Ship Channel in km, from 1c; NA in Dallas-Fort Worth",
+  "case_study_hourly_inventory", "km_to_channel",              "Distance to the land-cut Ship Channel in km, from 1b; NA in Dallas-Fort Worth",
   "case_study_hourly_inventory", "distance_band",              "Within 7.5 km, 7.5 to 15 km or Over 15 km from the channel; NA in Dallas-Fort Worth",
   "case_study_hourly_inventory", "in_transition_band",         "TRUE for Houston other sites 7.5 to 15 km from the channel; left out in one check",
   "case_study_hourly_inventory", "left_out_in_checks",         "The 2c checks that leave out this monitor or some of its hours; NA when none",
@@ -772,16 +527,7 @@ inventory_dictionary <- tribble(
   "case_study_hourly_inventory", "n_holiday_hours",            "Hours on the three holidays left out of weekend comparisons",
   "case_study_hourly_inventory", "n_post_method_change_hours", "Hours after the Harvard Street NO2 method change (is_post_method_change)",
   "case_study_hourly_inventory", "n_post_relocation_hours",    "Hours after the Deer Park #2 move (is_post_relocation)",
-  "case_study_hourly_inventory", "pct_below_mdl",              "Share of hours below the method detection limit",
-  "case_study_hourly_inventory", "pct_with_temperature",       "Share of hours with a temperature (Bayland Park's at Harvard Street)",
-  "case_study_hourly_inventory", "pct_with_wind",              "Share of hours with a wind reading (Croquet's at Harvard Street)",
-  "case_study_hourly_inventory", "wind_from_site",             "AQS site ID of the wind sensor used",
-  "case_study_hourly_inventory", "sonic_wind_from",            "First day on the sonic wind sensor at a site that switched; NA otherwise",
-  "case_study_hourly_inventory", "longest_wind_gap_days",      "Longest run of whole days without wind in the wind used",
-  "case_study_hourly_inventory", "pct_calm",                   "Share of hours with wind that are calm (below 0.5 m/s)",
-  "case_study_hourly_inventory", "n_direction_hours",          "Ordinary hours with a usable wind direction (not calm, not the wind-spike hour)",
-  "case_study_hourly_inventory", "pct_direction_hours",        "Ordinary hours with a usable wind direction as a share of the 43,824 study hours",
-  "case_study_hourly_inventory", "min_sector_hours",           "Direction hours in the thinnest of the 12 wind sectors"
+  "case_study_hourly_inventory", "pct_below_mdl",              "Share of hours below the method detection limit"
 )
 
 inventory_dictionary <- document_tables(inventory_records, inventory_dictionary)
@@ -948,7 +694,7 @@ stopifnot(
   "Every hour of the day rests on at least 1,000 paired hours" = min(hour_gaps$n_paired_hours) >= 1000
 )
 
-# weekend vs weekday at each hour, apr-oct with the 3 holidays dropped from both, like 2a section 6
+# weekend vs weekday at each hour, apr-oct with the 3 holidays dropped from both
 weekend_profiles <- cycle_site_sets %>%
   filter(month(date_local) %in% weekend_months, !is_weekday_holiday) %>%
   summarise(
@@ -1633,8 +1379,8 @@ so2_hours <- hourly %>%
   mutate(is_spike = value_ppb >= so2_spike_ppb) %>%
   mutate(is_check_spike = value_ppb >= so2_check_spike_ppb) %>%
   select(
-    site_group, site_id, short_name, datetime_utc, date_local, hour_local, season, is_weekend, is_weekday_holiday,
-    in_transition_band, is_post_method_change, is_post_relocation, value_ppb, below_mdl, is_spike, is_check_spike
+    site_group, site_id, short_name, datetime_utc, date_local, hour_local, in_transition_band, is_post_method_change,
+    is_post_relocation, value_ppb, below_mdl, is_spike, is_check_spike
   )
 
 so2_site_sets <- hourly_site_sets(so2_hours)
@@ -1691,8 +1437,6 @@ so2_spike_sites <- so2_site_sets %>%
   mutate(across(c(spike_rate_per_1000, check_spike_rate_per_1000, pct_spikes_daytime), \(x) round(x, 2))) %>%
   arrange(site_set, desc(spike_rate_per_1000))
 
-print(so2_spike_sites, width = Inf)
-
 main_spike_sites <- so2_spike_sites %>%
   filter(site_set == "Main")
 
@@ -1715,54 +1459,20 @@ n_ship_channel_spike_hours <- nrow(main_shared_hours)
 
 n_shared_spike_hours <- sum(main_shared_hours$n_sites_spiking > 1)
 
-cat("Ship Channel spike hours:", n_ship_channel_spike_hours, " shared by two or more sites:", n_shared_spike_hours, "\n")
-
-spike_rate_rows <- function(hours, period_type, period_col) {
-  hours %>%
-    summarise(n_hours = n(), n_spike_hours = sum(is_spike), .by = c(site_group, site_id, short_name, all_of(period_col))) %>%
-    mutate(spike_rate_per_1000 = 1000 * n_spike_hours / n_hours) %>%
-    mutate(period_type = period_type, period = as.character(.data[[period_col]])) %>%
-    select(site_group, site_id, short_name, period_type, period, n_hours, n_spike_hours, spike_rate_per_1000)
-}
-
-weekend_so2_hours <- so2_hours %>%
-  filter(month(date_local) %in% weekend_months, !is_weekday_holiday) %>%
-  mutate(day_type = if_else(is_weekend, "Weekend", "Weekday"))
-
-so2_spike_profiles <- bind_rows(
-  spike_rate_rows(so2_hours, "Hour of day", "hour_local"),
-  spike_rate_rows(so2_hours, "Season", "season"),
-  spike_rate_rows(weekend_so2_hours, "Day type", "day_type")
-)
-
-site_season_rates <- so2_spike_profiles %>%
-  filter(period_type == "Season") %>%
-  mutate(season = factor(period, levels = levels(so2_hours$season)))
+so2_spike_profiles <- so2_hours %>%
+  summarise(n_hours = n(), n_spike_hours = sum(is_spike), .by = c(site_group, site_id, short_name, hour_local)) %>%
+  mutate(spike_rate_per_1000 = 1000 * n_spike_hours / n_hours)
 
 croquet_spikes <- main_spike_sites %>%
   filter(site_group == "Houston other")
 
-croquet_seasons <- site_season_rates %>%
-  filter(site_group == "Houston other") %>%
-  arrange(desc(spike_rate_per_1000))
-
-croquet_summer_ratio <- croquet_seasons$spike_rate_per_1000[1] / croquet_seasons$spike_rate_per_1000[2]
-
-site_day_types <- so2_spike_profiles %>%
-  filter(period_type == "Day type") %>%
-  select(site_id, period, spike_rate_per_1000) %>%
-  pivot_wider(names_from = period, values_from = spike_rate_per_1000)
-
 stopifnot(
-  "24 hours, 4 seasons and 2 day types per site" = all(count(so2_spike_profiles, site_id)$n == 24 + 4 + 2),
+  "24 hours per site" = all(count(so2_spike_profiles, site_id)$n == 24),
   "Croquet spikes have the highest daytime share, at least 90%" =
     croquet_spikes$pct_spikes_daytime >= 90 && croquet_spikes$pct_spikes_daytime == max(main_spike_sites$pct_spikes_daytime),
-  "Croquet spikes most in summer" = croquet_seasons$period[1] == "Summer",
   "Spikes are short: the median episode at every site is one hour" = all(main_spike_sites$median_episode_hours == 1),
   "Under 10% of Ship Channel spike hours are shared by two sites" =
-    n_shared_spike_hours < 0.1 * n_ship_channel_spike_hours,
-  "No site spikes twice as often on weekdays as on weekends, except Deer Park #2 with few spikes" =
-    all(site_day_types$Weekday[site_day_types$site_id != relocation_site] < 2 * site_day_types$Weekend[site_day_types$site_id != relocation_site])
+    n_shared_spike_hours < 0.1 * n_ship_channel_spike_hours
 )
 
 # deer park #2 is the only site measuring SO2, ozone and NO2. on its spike hours each gas is compared with the spike-free
@@ -1825,15 +1535,9 @@ plume_test <- bind_rows(
   arrange(period, measure) %>%
   mutate(across(c(mean_difference_ppb, ci_low, ci_high), \(x) round(x, 2)))
 
-print(plume_test)
+night_ozone <- filter(plume_test, period == "Night and morning", measure == "Ozone")
 
-plume_result <- function(period_name, measure_name) {
-  filter(plume_test, period == period_name, measure == measure_name)
-}
-
-night_ozone <- plume_result("Night and morning", "Ozone")
-
-all_no2 <- plume_result("All hours", "NO2")
+all_no2 <- filter(plume_test, period == "All hours", measure == "NO2")
 
 stopifnot(
   "NO2 is higher on Deer Park #2 spike hours, range clear of zero" = all_no2$ci_low > 0,
@@ -1846,14 +1550,7 @@ n_so2_sites <- length(site_levels)
 
 so2_label_size <- (chart_sizes[["label"]] - 0.7) / .pt
 
-so2_site_axis <- theme(
-  panel.grid.major = element_blank(),
-  axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3)
-)
-
 hour_rates <- so2_spike_profiles %>%
-  filter(period_type == "Hour of day") %>%
-  mutate(hour_local = as.integer(period)) %>%
   mutate(short_name = factor(short_name, levels = rev(site_levels)))
 
 daytime_shares <- main_spike_sites %>%
@@ -1886,8 +1583,9 @@ so2_hour_panel <- ggplot(hour_rates, aes(hour_local, short_name)) +
   scale_y_discrete(expand = expansion(add = c(0.6, 1.3))) +
   labs(title = panel_label(1, "By hour of day"), subtitle = "When in the day each site spikes", x = NULL, y = NULL) +
   theme_paper() +
-  so2_site_axis +
   theme(
+    panel.grid.major = element_blank(),
+    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3),
     legend.position = "right",
     legend.direction = "vertical",
     legend.justification = "center",
@@ -1895,70 +1593,6 @@ so2_hour_panel <- ggplot(hour_rates, aes(hour_local, short_name)) +
     legend.text = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["muted"]], size = chart_sizes[["axis"]] - 0.6),
     legend.margin = margin(0, 0, 0, 0),
     legend.box.spacing = unit(6, "pt")
-  )
-
-season_rates <- site_season_rates %>%
-  mutate(short_name = factor(short_name, levels = rev(site_levels)))
-
-so2_season_panel <- ggplot(season_rates, aes(season, short_name, fill = spike_rate_per_1000)) +
-  geom_tile(colour = "white", linewidth = 0.3) +
-  geom_text(
-    aes(label = sprintf("%.1f", spike_rate_per_1000), colour = spike_rate_per_1000 > 0.6 * max(spike_rate_per_1000)),
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.5) / .pt
-  ) +
-  scale_fill_gradient(low = "white", high = chart_fills[["accent"]], guide = "none") +
-  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = chart_ink[["secondary"]]), guide = "none") +
-  scale_x_discrete(labels = pretty_text, position = "top") +
-  labs(title = panel_label(2, "By season"), subtitle = "Spike hours per 1,000 hours", x = NULL, y = NULL) +
-  theme_paper() +
-  so2_site_axis +
-  theme(axis.text.x.top = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["muted"]], size = chart_sizes[["axis"]]))
-
-day_type_rates <- so2_spike_profiles %>%
-  filter(period_type == "Day type") %>%
-  mutate(short_name = factor(short_name, levels = rev(site_levels))) %>%
-  mutate(group_colour = unname(site_group_colours[as.character(site_group)]))
-
-day_type_wide <- day_type_rates %>%
-  select(short_name, group_colour, period, spike_rate_per_1000) %>%
-  pivot_wider(names_from = period, values_from = spike_rate_per_1000)
-
-# open (weekend) and solid (weekday) markers are named once above the top row, each name sits on the side away from
-# the other point so they never overlap
-top_day_type <- day_type_wide %>%
-  filter(short_name == site_levels[1])
-
-day_type_names <- tibble(
-  short_name = factor(site_levels[1], levels = rev(site_levels)),
-  label = c("Weekend", "Weekday"),
-  x = c(top_day_type$Weekend, top_day_type$Weekday),
-  hjust = if_else(c(top_day_type$Weekend, top_day_type$Weekday) == pmin(top_day_type$Weekend, top_day_type$Weekday), 1, 0)
-)
-
-so2_day_type_panel <- ggplot(day_type_rates, aes(spike_rate_per_1000, short_name)) +
-  geom_segment(data = day_type_wide, aes(x = Weekend, xend = Weekday, yend = short_name), colour = chart_ink[["axis"]], linewidth = 0.6) +
-  geom_point(
-    data = filter(day_type_rates, period == "Weekend"), aes(colour = group_colour, shape = unname(site_group_open_shapes[as.character(site_group)])),
-    size = 1.9, stroke = 0.7
-  ) +
-  geom_point(
-    data = filter(day_type_rates, period == "Weekday"), aes(colour = group_colour, shape = unname(site_group_shapes[as.character(site_group)])),
-    size = 1.9
-  ) +
-  scale_shape_identity() +
-  geom_text(
-    data = day_type_names, aes(x = x, label = label, hjust = hjust), nudge_y = 0.5,
-    family = chart_fonts[["mono"]], size = so2_label_size, colour = chart_fills[["accent"]]
-  ) +
-  scale_colour_identity() +
-  scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0.02, 0.28))) +
-  scale_y_discrete(expand = expansion(add = c(0.6, 1.1))) +
-  labs(title = panel_label(3, "Weekday and weekend"), subtitle = "Spike hours per 1,000, April to October", x = NULL, y = NULL) +
-  theme_paper() +
-  theme(
-    panel.grid.major.y = element_blank(),
-    panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3)
   )
 
 measure_labels <- c(Ozone = "Ozone", NO2 = "NO\u2082", Ox = "Ox (ozone + NO\u2082)")
@@ -1981,7 +1615,7 @@ so2_plume_panel <- ggplot(plume_plot, aes(mean_difference_ppb, measure)) +
   facet_grid(. ~ period, labeller = as_labeller(period_labels)) +
   scale_x_continuous(breaks = c(-5, 0, 5, 10), labels = signed_labels, expand = expansion(mult = c(0.25, 0.2))) +
   scale_y_discrete(labels = measure_labels, expand = expansion(add = c(0.5, 0.8))) +
-  labs(title = panel_label(4, "Deer Park #2 plumes"), subtitle = "In spike hours against a normal hour (ppb)", x = NULL, y = NULL) +
+  labs(title = panel_label(2, "Deer Park #2 plumes"), subtitle = "In spike hours against a normal hour (ppb)", x = NULL, y = NULL) +
   theme_paper() +
   facet_strips +
   theme(
@@ -1991,23 +1625,17 @@ so2_plume_panel <- ggplot(plume_plot, aes(mean_difference_ppb, measure)) +
   )
 
 so2_figure <- tagged_figure(
-  list(so2_hour_panel, so2_season_panel, so2_day_type_panel, so2_plume_panel),
-  tribble(
-    ~mark,   ~colour,                                      ~label,
-    "point", site_group_colours[["Houston Ship Channel"]], "Ship Channel site",
-    "point", site_group_colours[["Houston other"]],        "Houston other site (Croquet)"
-  ) %>%
-    mutate(shape = unname(site_group_shapes[c("Houston Ship Channel", "Houston other")])),
+  list(so2_hour_panel, so2_plume_panel),
   source_note = sprintf(
     str_c(
-      "Source: EPA AQS hourly data, %s to %s. Spike: an hour at %s ppb or more (detection limit 2 ppb, 0.2 at Deer Park #2); day: 9 am to 6 pm. ",
-      "(c) Weekday holidays left out. (d) Mean gap against the usual level at that hour and month."
+      "Source: EPA AQS hourly data, %s to %s. Spike: an hour at %s ppb or more (detection limit 2 ppb, 0.2 at Deer Park #2). ",
+      "(b) Mean gap against the usual level at that hour and month."
     ),
     min(study_years), max(study_years), so2_spike_ppb
   )
 )
 
-save_figure(so2_figure, "2c.05_so2_spikes.png", 5.7)
+save_figure(so2_figure, "2c.05_so2_spikes.png", 3)
 
 so2_records <- list(
   case_study_so2_spike_sites = rename(so2_spike_sites, local_site_name = short_name),
@@ -2041,11 +1669,10 @@ so2_dictionary <- tribble(
   "case_study_so2_spike_profiles", "site_group",                "Case-study group: Houston Ship Channel or Houston other",
   "case_study_so2_spike_profiles", "site_id",                   "AQS site ID: state-county-site",
   "case_study_so2_spike_profiles", "local_site_name",           "Site name, shortened",
-  "case_study_so2_spike_profiles", "period_type",               "Hour of day, Season, or Day type (April to October, three holidays left out)",
-  "case_study_so2_spike_profiles", "period",                    "The hour (0 to 23, local standard time), season, or Weekday / Weekend",
-  "case_study_so2_spike_profiles", "n_hours",                   "Ordinary SO2 hours in the period",
-  "case_study_so2_spike_profiles", "n_spike_hours",             "Hours at or above 5 ppb in the period",
-  "case_study_so2_spike_profiles", "spike_rate_per_1000",       "Spike hours per 1,000 ordinary hours in the period",
+  "case_study_so2_spike_profiles", "hour_local",                "Hour of the day, 0 to 23, local standard time",
+  "case_study_so2_spike_profiles", "n_hours",                   "Ordinary SO2 hours in that hour of the day",
+  "case_study_so2_spike_profiles", "n_spike_hours",             "Hours at or above 5 ppb in that hour of the day",
+  "case_study_so2_spike_profiles", "spike_rate_per_1000",       "Spike hours per 1,000 ordinary hours in that hour of the day",
   "case_study_so2_plume_test",     "period",                    "All hours, Day (9 am to 6 pm) or Night and morning, local standard time",
   "case_study_so2_plume_test",     "measure",                   "Ozone, NO2 or Ox (ozone + NO2) at Deer Park #2",
   "case_study_so2_plume_test",     "n_spike_hours",             "SO2 spike hours with ozone and NO2 also ordinary",
@@ -2063,1763 +1690,9 @@ rm(so2_site_sets)
 
 
 
-# 5. WIND AND CALM AIR ----
-# how wind behaves at each site and how calm air changes what monitors read. wind stats use the 8
-# sites with their own sensor, outside uri and beryl. harvard street borrows croquet's wind (1e) and would just repeat it
-wind_hours <- hourly_weather %>%
-  filter(is.na(event_name), !is.na(wind_sector), wind_source_site == site_id, !is_wind_spike) %>%
-  mutate(site_group = factor(site_group, levels = names(site_group_colours))) %>%
-  mutate(short_name = short_site_name(local_site_name)) %>%
-  mutate(speed_band = cut(wind_speed_ms, wind_speed_breaks_ms, labels = wind_speed_bands, right = FALSE)) %>%
-  select(
-    site_group, site_id, short_name, datetime_utc, date_local, hour_local, season, wind_speed_ms, wind_sector, wind_u_ms,
-    wind_v_ms, is_calm, is_sonic_wind, speed_band
-  )
-
-wind_check_levels <- c("Main", sensor_check_level)
-
-stopifnot(
-  "Eight sites with their own wind sensor, Harvard Street not among them" =
-    n_distinct(wind_hours$site_id) == 8 && !"48-201-0417" %in% wind_hours$site_id,
-  "Every wind hour has a speed band" = !anyNA(wind_hours$speed_band),
-  "Calm hours are exactly the hours below 0.5 m/s" = all(wind_hours$is_calm == (wind_hours$speed_band == "Calm")),
-  "Only the five sites that switched have hours on a new sensor" =
-    setequal(unique(wind_hours$site_id[wind_hours$is_sonic_wind]), sonic_wind_starts$site_id)
-)
-
-# each table built for all hours and again without the new sensors, so u can read the sensor change straight off
-wind_sets <- bind_rows(
-  wind_hours %>%
-    mutate(site_set = "Main"),
-  wind_hours %>%
-    filter(!is_sonic_wind) %>%
-    mutate(site_set = sensor_check_level)
-) %>%
-  mutate(site_set = factor(site_set, levels = wind_check_levels))
-
-wind_season_hours <- bind_rows(
-  wind_hours %>%
-    mutate(season = "All year"),
-  wind_hours %>%
-    mutate(season = as.character(season))
-) %>%
-  mutate(season = factor(season, levels = season_levels))
-
-# u and v point where the wind blows TO (1e), so where it comes from is the reverse of their mean. steadiness =
-# length of the mean vector / mean speed: 1 when the wind always comes from one way, near 0 when it
-# swings around evenly. both use hours with wind bc a calm hour has no reliable direction
-wind_vectors <- wind_season_hours %>%
-  filter(!is_calm) %>%
-  summarise(
-    mean_u = mean(wind_u_ms),
-    mean_v = mean(wind_v_ms),
-    mean_moving_speed = mean(wind_speed_ms),
-    .by = c(site_id, season)
-  ) %>%
-  mutate(resultant_from_deg = (atan2(-mean_u, -mean_v) * 180 / pi) %% 360) %>%
-  mutate(steadiness = sqrt(mean_u^2 + mean_v^2) / mean_moving_speed) %>%
-  select(site_id, season, resultant_from_deg, steadiness)
-
-prevailing_sectors <- wind_season_hours %>%
-  filter(!is_calm) %>%
-  count(site_id, season, wind_sector) %>%
-  mutate(pct_of_moving_hours = 100 * n / sum(n), .by = c(site_id, season)) %>%
-  slice_max(n, n = 1, with_ties = FALSE, by = c(site_id, season)) %>%
-  select(site_id, season, prevailing_sector = wind_sector, pct_prevailing_sector = pct_of_moving_hours)
-
-wind_site_summary <- wind_season_hours %>%
-  summarise(
-    n_wind_hours = n(),
-    pct_calm = 100 * mean(is_calm),
-    pct_calm_old_sensor = 100 * mean(is_calm[!is_sonic_wind]),
-    pct_calm_new_sensor = if (any(is_sonic_wind)) 100 * mean(is_calm[is_sonic_wind]) else NA_real_,
-    mean_speed_ms = mean(wind_speed_ms),
-    median_speed_ms = median(wind_speed_ms),
-    .by = c(site_group, site_id, short_name, season)
-  ) %>%
-  left_join(select(sonic_wind_starts, site_id, sonic_wind_from), by = "site_id", relationship = "many-to-one") %>%
-  left_join(wind_vectors, by = c("site_id", "season"), relationship = "one-to-one") %>%
-  left_join(prevailing_sectors, by = c("site_id", "season"), relationship = "one-to-one") %>%
-  arrange(season, site_group, short_name)
-
-wind_site_summary %>%
-  filter(season == "All year") %>%
-  select(-season, -site_id) %>%
-  mutate(across(where(is.double), \(x) round(x, 2))) %>%
-  print(width = Inf)
-
-all_year_wind <- wind_site_summary %>%
-  filter(season == "All year")
-
-houston_wind <- wind_site_summary %>%
-  filter(site_group != "Dallas-Fort Worth", season %in% c("Winter", "Summer")) %>%
-  select(site_id, season, steadiness) %>%
-  pivot_wider(names_from = season, values_from = steadiness)
-
-stopifnot(
-  "One row per site and season" = nrow(wind_site_summary) == 8 * length(season_levels),
-  "Every site has at least 25,000 wind hours" = all(all_year_wind$n_wind_hours >= 25000),
-  "The new sensors read at least 1 point fewer calm hours at three of the five sites" =
-    sum(all_year_wind$pct_calm_old_sensor - all_year_wind$pct_calm_new_sensor >= 1, na.rm = TRUE) == 3,
-  "At every site the wind comes most often from 150 or 180 degrees" =
-    all(all_year_wind$prevailing_sector %in% c(150, 180)),
-  "At every Houston site the summer wind is steadier than the winter wind" =
-    all(houston_wind$Summer > houston_wind$Winter)
-)
-
-# hours by direction and speed for each wind rose, as a share of all wind hours incl. calm, so a rose's
-# petals + calm centre add up to 100%
-rose_moving <- wind_season_hours %>%
-  filter(!is_calm) %>%
-  count(site_group, site_id, short_name, season, wind_sector, speed_band, name = "n_hours") %>%
-  complete(
-    nesting(site_group, site_id, short_name, season),
-    wind_sector = seq(0, 330, 30),
-    speed_band = factor(wind_speed_bands[-1], levels = wind_speed_bands),
-    fill = list(n_hours = 0L)
-  ) %>%
-  filter(speed_band != "Calm")
-
-rose_calm <- wind_season_hours %>%
-  filter(is_calm) %>%
-  count(site_group, site_id, short_name, season, speed_band, name = "n_hours")
-
-site_roses <- bind_rows(rose_moving, rose_calm) %>%
-  mutate(pct_of_wind_hours = 100 * n_hours / sum(n_hours), .by = c(site_id, season)) %>%
-  mutate(level = "Site") %>%
-  arrange(season, site_group, short_name, speed_band, wind_sector)
-
-houston_roses <- site_roses %>%
-  filter(site_group != "Dallas-Fort Worth") %>%
-  summarise(n_sites = n(), n_hours = sum(n_hours), pct_of_wind_hours = mean(pct_of_wind_hours), .by = c(season, wind_sector, speed_band)) %>%
-  mutate(level = "Houston, 6 sites")
-
-rose_totals <- site_roses %>%
-  summarise(total_pct = sum(pct_of_wind_hours), .by = c(site_id, season))
-
-stopifnot(
-  "Each rose has 12 sectors by 4 speed bands plus calm" = all(count(site_roses, site_id, season)$n == 12 * 4 + 1),
-  "Each site rose adds up to 100%" = all(abs(rose_totals$total_pct - 100) < 1e-9),
-  "The Houston roses average all six Houston sites" = all(houston_roses$n_sites == 6),
-  "Each Houston rose adds up to 100%" = all(abs(summarise(houston_roses, s = sum(pct_of_wind_hours), .by = season)$s - 100) < 1e-9)
-)
-
-calm_site_hours <- wind_sets %>%
-  summarise(n_wind_hours = n(), pct_calm = 100 * mean(is_calm), .by = c(site_set, site_group, site_id, hour_local))
-
-calm_by_hour <- calm_site_hours %>%
-  summarise(
-    n_sites = n(),
-    min_wind_hours = min(n_wind_hours),
-    low_site_pct = min(pct_calm),
-    high_site_pct = max(pct_calm),
-    pct_calm = mean(pct_calm),
-    .by = c(site_set, site_group, hour_local)
-  ) %>%
-  arrange(site_set, site_group, hour_local)
-
-main_calm_hours <- calm_by_hour %>%
-  filter(site_set == "Main")
-
-calm_group_shares <- all_year_wind %>%
-  summarise(pct_calm = mean(pct_calm), .by = site_group)
-
-calm_share <- function(group) {
-  calm_group_shares$pct_calm[calm_group_shares$site_group == group]
-}
-
-night_calm <- main_calm_hours %>%
-  summarise(night_share_of_calm = sum(pct_calm[hour_local <= 5]) / sum(pct_calm), .by = site_group)
-
-print(calm_group_shares)
-print(night_calm)
-
-stopifnot(
-  "24 hours for every set and group" = all(count(calm_by_hour, site_set, site_group)$n == 24),
-  "Every site has at least 900 wind hours at each hour of the day" = min(main_calm_hours$min_wind_hours) >= 900,
-  "Without the new sensors, every site keeps at least 300 wind hours at each hour of the day" = min(calm_by_hour$min_wind_hours) >= 300,
-  "Both Houston groups are calm at least 3 times as often as Dallas-Fort Worth" =
-    min(calm_share("Houston Ship Channel"), calm_share("Houston other")) >= 3 * calm_share("Dallas-Fort Worth"),
-  "In both Houston groups, most calm hours fall from midnight to 6 am" =
-    all(night_calm$night_share_of_calm[night_calm$site_group != "Dallas-Fort Worth"] > 0.5),
-  "Without the new sensors, Houston is still the calmer region at every hour" =
-    all(
-      calm_by_hour %>%
-        filter(site_set == sensor_check_level) %>%
-        summarise(ok = min(pct_calm[site_group != "Dallas-Fort Worth"]) > pct_calm[site_group == "Dallas-Fort Worth"], .by = hour_local) %>%
-        pull(ok)
-    )
-)
-
-# ozone, NO2, Ox on ordinary hours with a wind reading. Ox comes from section 3's paired hours. spike hour's left out
-wind_columns <- hourly_weather %>%
-  select(site_id, datetime_utc, wind_speed_ms, is_calm, is_wind_spike, is_sonic_wind)
-
-calm_measure_hours <- bind_rows(
-  hourly %>%
-    filter(is_ordinary_hour, pollutant %in% cycle_pollutants) %>%
-    mutate(measure = as.character(pollutant)) %>%
-    select(measure, site_group, site_id, datetime_utc, date_local, hour_local, in_transition_band, is_post_method_change, is_post_relocation, value_ppb),
-  ox_hours %>%
-    mutate(measure = "Ox") %>%
-    select(measure, site_group, site_id, datetime_utc, date_local, hour_local, in_transition_band, is_post_method_change, is_post_relocation, value_ppb = ox_ppb)
-) %>%
-  inner_join(wind_columns, by = c("site_id", "datetime_utc"), relationship = "many-to-one") %>%
-  filter(!is.na(is_calm), !is_wind_spike) %>%
-  mutate(measure = factor(measure, levels = ox_measures)) %>%
-  mutate(month = month(date_local)) %>%
-  mutate(speed_band = cut(wind_speed_ms, wind_speed_breaks_ms, labels = wind_speed_bands, right = FALSE)) %>%
-  select(-is_wind_spike)
-
-wind_site_sets <- function(hours) {
-  bind_rows(
-    hourly_site_sets(hours),
-    hours %>%
-      filter(!is_sonic_wind) %>%
-      mutate(site_set = sensor_check_level)
-  ) %>%
-    mutate(site_set = factor(as.character(site_set), levels = c(hourly_check_levels, sensor_check_level)))
-}
-
-calm_sets <- wind_site_sets(calm_measure_hours)
-
-unchanged_calm_sets <- calm_sets %>%
-  count(site_set, measure) %>%
-  mutate(is_unchanged = site_set != "Main" & n == n[site_set == "Main"], .by = measure) %>%
-  filter(is_unchanged)
-
-print(unchanged_calm_sets)
-
-calm_sets <- calm_sets %>%
-  anti_join(unchanged_calm_sets, by = c("site_set", "measure"))
-
-stopifnot(
-  "Six sites for ozone, NO2 and Ox" = all(count(distinct(calm_measure_hours, measure, site_id), measure)$n == 6),
-  "Calm hours are exactly the hours below 0.5 m/s" = all(calm_measure_hours$is_calm == (calm_measure_hours$speed_band == "Calm")),
-  "Only the method-change check leaves ozone unchanged" =
-    identical(as.character(unchanged_calm_sets$site_set), "Without hours after the method change") &&
-    identical(as.character(unchanged_calm_sets$measure), "Ozone")
-)
-
-# each calm hour minus the mean of windy hours at the same site, hour and month. a site's value = the mean over
-# days with calm hours of each day's mean difference, so a long calm night only counts once
-windy_reference <- calm_sets %>%
-  filter(!is_calm) %>%
-  summarise(n_windy_hours = n(), windy_ppb = mean(value_ppb), .by = c(site_set, measure, site_id, hour_local, month))
-
-calm_differences <- calm_sets %>%
-  filter(is_calm) %>%
-  left_join(windy_reference, by = c("site_set", "measure", "site_id", "hour_local", "month"), relationship = "many-to-one") %>%
-  mutate(difference_ppb = value_ppb - windy_ppb)
-
-# checks that remove years leave some cells thin so their calm hours get dropped. bayland park's old sensor only ran
-# mar 2021 to apr 2022, too short to match by hour and month, so it sits out the sensor check
-thin_cell_hours <- calm_differences %>%
-  summarise(n_calm_hours = n(), n_thin = sum(is.na(n_windy_hours) | n_windy_hours < min_windy_cell_hours), .by = c(site_set, measure, site_id)) %>%
-  mutate(pct_thin = 100 * n_thin / n_calm_hours)
-
-print(filter(thin_cell_hours, n_thin > 0))
-
-sparse_sites <- thin_cell_hours %>%
-  filter(pct_thin > 50) %>%
-  select(site_set, measure, site_id)
-
-calm_sets <- calm_sets %>%
-  anti_join(sparse_sites, by = c("site_set", "measure", "site_id"))
-
-calm_differences <- calm_differences %>%
-  anti_join(sparse_sites, by = c("site_set", "measure", "site_id")) %>%
-  filter(!is.na(n_windy_hours), n_windy_hours >= min_windy_cell_hours)
-
-kept_thin_cells <- thin_cell_hours %>%
-  anti_join(sparse_sites, by = c("site_set", "measure", "site_id"))
-
-stopifnot(
-  "The main set compares every calm hour with at least 30 windy hours" = all(thin_cell_hours$n_thin[thin_cell_hours$site_set == "Main"] == 0),
-  "Only Bayland Park sits out, and only in the sensor check" =
-    all(sparse_sites$site_id == "48-201-0055") && all(sparse_sites$site_set == sensor_check_level),
-  "Every other site keeps at least 75% of its calm hours in every check" = all(kept_thin_cells$pct_thin <= 25)
-)
-
-calm_site_days <- calm_differences %>%
-  summarise(n_calm_hours = n(), difference_ppb = mean(difference_ppb), .by = c(site_set, measure, site_group, site_id, date_local)) %>%
-  arrange(site_set, measure, site_id, date_local)
-
-calm_group_days <- calm_site_days %>%
-  summarise(difference_ppb = mean(difference_ppb), .by = c(site_set, measure, site_group, date_local)) %>%
-  arrange(site_set, measure, site_group, date_local)
-
-# plain calm + windy means next to the matched difference, so u can see what matching on time of day does
-plain_calm_means <- calm_sets %>%
-  summarise(
-    n_hours = n(),
-    n_calm_hours = sum(is_calm),
-    mean_calm_ppb = mean(value_ppb[is_calm]),
-    mean_windy_ppb = mean(value_ppb[!is_calm]),
-    .by = c(site_set, measure, site_group, site_id)
-  ) %>%
-  mutate(pct_calm = 100 * n_calm_hours / n_hours)
-
-set.seed(bootstrap_seed)
-
-calm_site_effects <- calm_site_days %>%
-  summarise(
-    n_calm_days = n(),
-    calm_minus_windy_ppb = mean(difference_ppb),
-    range = if (first(site_set) == "Main") list(block_mean_range(difference_ppb)) else list(c(NA_real_, NA_real_)),
-    .by = c(site_set, measure, site_group, site_id)
-  ) %>%
-  inner_join(plain_calm_means, by = c("site_set", "measure", "site_group", "site_id"), relationship = "one-to-one")
-
-calm_group_effects <- calm_group_days %>%
-  summarise(
-    n_calm_days = n(),
-    calm_minus_windy_ppb = mean(difference_ppb),
-    range = if (first(site_set) == "Main") list(block_mean_range(difference_ppb)) else list(c(NA_real_, NA_real_)),
-    .by = c(site_set, measure, site_group)
-  ) %>%
-  inner_join(
-    plain_calm_means %>%
-      summarise(
-        n_hours = sum(n_hours),
-        n_calm_hours = sum(n_calm_hours),
-        mean_calm_ppb = mean(mean_calm_ppb),
-        mean_windy_ppb = mean(mean_windy_ppb),
-        pct_calm = mean(pct_calm),
-        .by = c(site_set, measure, site_group)
-      ),
-    by = c("site_set", "measure", "site_group"),
-    relationship = "one-to-one"
-  )
-
-calm_air <- bind_rows(
-  mutate(calm_site_effects, level = "Site"),
-  mutate(calm_group_effects, level = "Group")
-) %>%
-  mutate(ci_low = vapply(range, \(r) r[1], numeric(1))) %>%
-  mutate(ci_high = vapply(range, \(r) r[2], numeric(1))) %>%
-  select(-range) %>%
-  left_join(site_names, by = "site_id", relationship = "many-to-one") %>%
-  mutate(plain_ratio = mean_calm_ppb / mean_windy_ppb) %>%
-  select(
-    site_set, measure, level, site_group, site_id, local_site_name, n_hours, n_calm_hours, n_calm_days, pct_calm, mean_calm_ppb,
-    mean_windy_ppb, plain_ratio, calm_minus_windy_ppb, ci_low, ci_high
-  ) %>%
-  arrange(measure, desc(level), site_set, site_group, local_site_name)
-
-calm_air %>%
-  filter(site_set == "Main") %>%
-  select(measure, level, site_group, local_site_name, n_calm_hours, plain_ratio, calm_minus_windy_ppb, ci_low, ci_high) %>%
-  mutate(across(where(is.double), \(x) round(x, 2))) %>%
-  print(n = Inf, width = Inf)
-
-main_site_calm <- calm_air %>%
-  filter(site_set == "Main", level == "Site")
-
-main_group_calm <- calm_air %>%
-  filter(site_set == "Main", level == "Group")
-
-check_calm <- calm_air %>%
-  filter(site_set != "Main")
-
-calm_effect <- function(measure_name, group) {
-  main_group_calm$calm_minus_windy_ppb[main_group_calm$measure == measure_name & main_group_calm$site_group == group]
-}
-
-group_ox_offset <- main_group_calm %>%
-  select(site_group, measure, calm_minus_windy_ppb) %>%
-  pivot_wider(names_from = measure, values_from = calm_minus_windy_ppb) %>%
-  mutate(share_of_ozone_loss_in_no2 = 1 - Ox / Ozone)
-
-print(group_ox_offset)
-
-stopifnot(
-  "NO2 is higher in calm hours at every site, each 95% range above zero" =
-    all(main_site_calm$ci_low[main_site_calm$measure == "NO2"] > 0),
-  "Ozone is lower in calm hours at every site, each 95% range below zero" =
-    all(main_site_calm$ci_high[main_site_calm$measure == "Ozone"] < 0),
-  "Every check keeps both signs at every site and group" =
-    all(check_calm$calm_minus_windy_ppb[check_calm$measure == "NO2"] > 0) &&
-    all(check_calm$calm_minus_windy_ppb[check_calm$measure == "Ozone"] < 0),
-  "Matching on hour and month shrinks the plain NO2 contrast at every site" =
-    all((main_site_calm$mean_calm_ppb - main_site_calm$mean_windy_ppb)[main_site_calm$measure == "NO2"] >
-      main_site_calm$calm_minus_windy_ppb[main_site_calm$measure == "NO2"])
-)
-
-# each measure by speed band vs a typical hour: the site's mean at the same hour and month over all its wind
-# hours. a group's value = mean of its sites' values
-typical_hours <- calm_sets %>%
-  summarise(typical_ppb = mean(value_ppb), .by = c(site_set, measure, site_id, hour_local, month))
-
-band_site_means <- calm_sets %>%
-  left_join(typical_hours, by = c("site_set", "measure", "site_id", "hour_local", "month"), relationship = "many-to-one") %>%
-  summarise(
-    n_hours = n(),
-    mean_speed_ms = mean(wind_speed_ms),
-    mean_ppb = mean(value_ppb),
-    difference_from_typical_ppb = mean(value_ppb - typical_ppb),
-    .by = c(site_set, measure, site_group, site_id, speed_band)
-  )
-
-speed_band_means <- bind_rows(
-  mutate(band_site_means, level = "Site"),
-  band_site_means %>%
-    summarise(
-      n_sites = n(),
-      min_site_hours = min(n_hours),
-      n_hours = sum(n_hours),
-      mean_speed_ms = mean(mean_speed_ms),
-      mean_ppb = mean(mean_ppb),
-      difference_from_typical_ppb = mean(difference_from_typical_ppb),
-      .by = c(site_set, measure, site_group, speed_band)
-    ) %>%
-    mutate(level = "Group")
-) %>%
-  left_join(site_names, by = "site_id", relationship = "many-to-one") %>%
-  select(
-    site_set, measure, level, site_group, site_id, local_site_name, speed_band, n_sites, n_hours, min_site_hours, mean_speed_ms,
-    mean_ppb, difference_from_typical_ppb
-  ) %>%
-  arrange(measure, desc(level), site_set, site_group, local_site_name, speed_band)
-
-main_band_groups <- speed_band_means %>%
-  filter(site_set == "Main", level == "Group")
-
-main_band_groups %>%
-  select(measure, site_group, speed_band, mean_speed_ms, difference_from_typical_ppb) %>%
-  mutate(across(where(is.double), \(x) round(x, 2))) %>%
-  pivot_wider(names_from = speed_band, values_from = c(mean_speed_ms, difference_from_typical_ppb)) %>%
-  print(width = Inf)
-
-no2_band_steps <- main_band_groups %>%
-  filter(measure == "NO2") %>%
-  arrange(site_group, speed_band) %>%
-  summarise(falls_every_step = all(diff(difference_from_typical_ppb) < 0), .by = site_group)
-
-stopifnot(
-  "Every group and band rests on at least 300 hours at its thinnest site" =
-    min(main_band_groups$min_site_hours) >= 300,
-  "NO2 falls with every step up in wind speed in every group" = all(no2_band_steps$falls_every_step)
-)
-
-# SO2 spike hours by wind speed. calm hours are mostly at night when spikes are rare, so day and night stay apart
-so2_wind_hours <- so2_hours %>%
-  inner_join(wind_columns, by = c("site_id", "datetime_utc"), relationship = "many-to-one") %>%
-  filter(!is.na(is_calm), !is_wind_spike) %>%
-  mutate(speed_band = cut(wind_speed_ms, wind_speed_breaks_ms, labels = wind_speed_bands, right = FALSE)) %>%
-  mutate(period = if_else(hour_local %in% daytime_hours, "Day, 9 am to 6 pm", "Night and morning"))
-
-so2_wind_sets <- wind_site_sets(so2_wind_hours)
-
-unchanged_so2_wind_sets <- so2_wind_sets %>%
-  count(site_set) %>%
-  filter(site_set != "Main", n == n[site_set == "Main"])
-
-so2_wind_sets <- so2_wind_sets %>%
-  anti_join(unchanged_so2_wind_sets, by = "site_set")
-
-so2_speed_bands <- bind_rows(
-  mutate(so2_wind_sets, period = "All hours"),
-  so2_wind_sets
-) %>%
-  summarise(
-    n_hours = n(),
-    n_spike_hours = sum(is_spike),
-    mean_speed_ms = mean(wind_speed_ms),
-    .by = c(site_set, site_group, site_id, short_name, period, speed_band)
-  ) %>%
-  complete(nesting(site_set, site_group, site_id, short_name, period), speed_band, fill = list(n_hours = 0L, n_spike_hours = 0L)) %>%
-  mutate(spike_rate_per_1000 = 1000 * n_spike_hours / n_hours) %>%
-  mutate(period = factor(period, levels = c("All hours", "Day, 9 am to 6 pm", "Night and morning"))) %>%
-  arrange(site_set, site_group, short_name, period, speed_band)
-
-main_so2_bands <- so2_speed_bands %>%
-  filter(site_set == "Main", period != "All hours")
-
-so2_band_peaks <- main_so2_bands %>%
-  filter(period == "Day, 9 am to 6 pm") %>%
-  summarise(
-    peak_band = speed_band[which.max(spike_rate_per_1000)],
-    strong_rate = spike_rate_per_1000[speed_band == "5 or more"],
-    .by = short_name
-  )
-
-print(so2_band_peaks)
-
-stopifnot(
-  "Every site and period has hours in every band" = all(main_so2_bands$n_hours > 0),
-  "Only the Deer Park #2 move and the sensor check change SO2 hours" =
-    setequal(unique(as.character(so2_wind_sets$site_set)), c("Main", "Without Deer Park #2 after its move", sensor_check_level)),
-  "By day, every site spikes most in calm or light wind (under 1.5 m/s) and never above 5 m/s" =
-    all(so2_band_peaks$peak_band %in% wind_speed_bands[1:2]) && all(so2_band_peaks$strong_rate == 0)
-)
-
-# figs 2C.6 + 2C.7: a wind rose per site, then the 6 houston sites by season. petals stack hours by speed per 30° sector
-# pointing where the wind comes from, centre = calm share. all roses share one scale
-rose_band_colours <- c("0.5 to 1.5" = "#C6DBEF", "1.5 to 3" = "#7FA9D3", "3 to 5" = "#2F6FAE", "5 or more" = "#123E6B")
-
-rose_hole <- 9
-
-rose_ring_step <- 10
-
-houston_season_roses <- houston_roses %>%
-  filter(season != "All year")
-
-rose_peak <- bind_rows(filter(site_roses, season == "All year"), houston_season_roses) %>%
-  filter(speed_band != "Calm") %>%
-  summarise(sector_pct = sum(pct_of_wind_hours), .by = c(level, site_id, season, wind_sector)) %>%
-  pull(sector_pct) %>%
-  max()
-
-rose_top <- rose_peak
-
-rose_rings <- rose_hole + seq(rose_ring_step, rose_top, rose_ring_step)
-
-compass_points <- tibble(wind_sector = c(0, 90, 180, 270), label = c("N", "E", "S", "W"))
-
-rose_panel <- function(roses, panel_number, name, group_label, caption) {
-  petals <- roses %>%
-    filter(speed_band != "Calm") %>%
-    arrange(wind_sector, speed_band) %>%
-    mutate(ymax = rose_hole + cumsum(pct_of_wind_hours), .by = wind_sector) %>%
-    mutate(ymin = ymax - pct_of_wind_hours)
-  calm_pct <- roses$pct_of_wind_hours[roses$speed_band == "Calm"]
-  ggplot(petals) +
-    annotate("rect", xmin = -15, xmax = 345, ymin = 0, ymax = rose_hole, fill = chart_fills[["band"]]) +
-    geom_hline(yintercept = rose_rings, colour = chart_ink[["grid"]], linewidth = 0.3) +
-    geom_rect(
-      aes(xmin = wind_sector - 13, xmax = wind_sector + 13, ymin = ymin, ymax = ymax, fill = speed_band),
-      colour = "white", linewidth = 0.12
-    ) +
-    annotate(
-      "text", x = 0, y = 0, label = sprintf("%.0f%%", calm_pct), vjust = 0.05,
-      family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.4) / .pt, colour = chart_ink[["primary"]]
-    ) +
-    annotate(
-      "text", x = 0, y = 0, label = "calm", vjust = 1.35,
-      family = chart_fonts[["mono"]], size = (chart_sizes[["axis"]] - 1.8) / .pt, colour = chart_ink[["secondary"]]
-    ) +
-    geom_text(
-      data = compass_points, aes(x = wind_sector, y = rose_hole + rose_top + 3.5, label = label),
-      family = chart_fonts[["mono"]], size = (chart_sizes[["axis"]] - 0.6) / .pt, colour = chart_ink[["muted"]]
-    ) +
-    annotate("path", x = seq(-15, 345, 1), y = rose_hole + rose_top, colour = chart_ink[["axis"]], linewidth = 0.3) +
-    scale_x_continuous(limits = c(-15, 345), expand = expansion(0)) +
-    scale_y_continuous(limits = c(0, rose_hole + rose_top), expand = expansion(0), oob = scales::oob_keep) +
-    scale_fill_manual(values = rose_band_colours, guide = "none") +
-    coord_polar(start = -pi / 12, clip = "off") +
-    labs(title = panel_label(panel_number, name), subtitle = group_label, caption = caption, x = NULL, y = NULL) +
-    theme_paper() +
-    theme(
-      axis.text = element_blank(),
-      axis.ticks = element_blank(),
-      panel.grid.major = element_blank(),
-      panel.grid.major.x = element_blank(),
-      panel.grid.major.y = element_blank(),
-      plot.caption = panel_note_text,
-      plot.margin = margin(0, 10, 8, 0)
-    )
-}
-
-group_kickers <- c("Houston Ship Channel" = "Ship Channel", "Houston other" = "Houston other", "Dallas-Fort Worth" = "Dallas-Fort Worth")
-
-rose_site_order <- all_year_wind %>%
-  left_join(select(site_roles, site_id, km_to_channel), by = "site_id", relationship = "one-to-one") %>%
-  arrange(site_group, km_to_channel, short_name)
-
-site_rose_panels <- lapply(seq_len(nrow(rose_site_order)), \(i) {
-  site <- rose_site_order[i, ]
-  rose_panel(
-    filter(site_roses, site_id == site$site_id, season == "All year"),
-    i,
-    site$short_name,
-    group_kickers[[as.character(site$site_group)]],
-    sprintf("%s wind hours", comma(site$n_wind_hours))
-  )
-})
-
-houston_steadiness <- wind_site_summary %>%
-  filter(site_group != "Dallas-Fort Worth") %>%
-  summarise(steadiness = mean(steadiness), .by = season)
-
-season_steadiness <- function(season_name) {
-  houston_steadiness$steadiness[houston_steadiness$season == season_name]
-}
-
-season_rose_panels <- lapply(seq_along(levels(wind_hours$season)), \(i) {
-  season_name <- levels(wind_hours$season)[i]
-  rose_panel(
-    filter(houston_season_roses, season == season_name),
-    i,
-    season_name,
-    "Houston, 6 sites",
-    sprintf("Steadiness %.2f", season_steadiness(season_name))
-  )
-})
-
-houston_compass <- houston_season_roses %>%
-  filter(speed_band != "Calm") %>%
-  summarise(
-    north_pct = sum(pct_of_wind_hours[wind_sector %in% c(330, 0, 30)]),
-    south_pct = sum(pct_of_wind_hours[wind_sector %in% c(150, 180, 210)]),
-    .by = season
-  )
-
-print(houston_compass)
-
-winter_compass <- houston_compass %>%
-  filter(season == "Winter")
-
-summer_compass <- houston_compass %>%
-  filter(season == "Summer")
-
-stopifnot(
-  "Every rose fits inside the shared scale" = rose_peak <= rose_top,
-  "Houston's summer wind comes from the south in at least half of all hours" = summer_compass$south_pct >= 50,
-  "Houston's winter wind comes from the north and from the south in at least a fifth of hours each" =
-    winter_compass$north_pct >= 20 && winter_compass$south_pct >= 20,
-  "Houston's wind is steadiest in summer and least steady in winter" =
-    season_steadiness("Summer") == max(houston_steadiness$steadiness[houston_steadiness$season != "All year"]) &&
-    season_steadiness("Winter") == min(houston_steadiness$steadiness[houston_steadiness$season != "All year"])
-)
-
-calm_ratio_low <- min(calm_share("Houston Ship Channel"), calm_share("Houston other")) / calm_share("Dallas-Fort Worth")
-
-calm_ratio_high <- max(calm_share("Houston Ship Channel"), calm_share("Houston other")) / calm_share("Dallas-Fort Worth")
-
-long_wind_gaps <- wind_gaps %>%
-  filter(longest_wind_gap_days > 100) %>%
-  inner_join(distinct(wind_hours, site_id, short_name), by = "site_id", relationship = "one-to-one") %>%
-  arrange(desc(longest_wind_gap_days))
-
-stopifnot(
-  "Three sites have a wind gap of over 100 days" = nrow(long_wind_gaps) == 3
-)
-
-wind_rose_figure <- tagged_figure(
-  site_rose_panels,
-  tribble(
-    ~mark,    ~colour,                           ~label,
-    "square", rose_band_colours[["0.5 to 1.5"]], "0.5 to 1.5 m/s",
-    "square", rose_band_colours[["1.5 to 3"]],   "1.5 to 3",
-    "square", rose_band_colours[["3 to 5"]],     "3 to 5",
-    "square", rose_band_colours[["5 or more"]],  "5 or more",
-    "square", chart_fills[["band"]],             "Centre: share of hours calm"
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly wind, %s to %s, without Uri and Beryl. Petals point to where the wind comes from; calm: under 0.5 m/s; rings ",
-      "every 10%%. Longest wind gaps (days): %s. Harvard Street uses Croquet's wind."
-    ),
-    min(study_years), max(study_years), str_c(long_wind_gaps$short_name, " ", long_wind_gaps$longest_wind_gap_days, collapse = ", ")
-  ),
-  ncol = 4,
-  boxed = FALSE
-)
-
-wind_season_figure <- tagged_figure(
-  season_rose_panels,
-  tribble(
-    ~mark,    ~colour,                           ~label,
-    "square", rose_band_colours[["0.5 to 1.5"]], "0.5 to 1.5 m/s",
-    "square", rose_band_colours[["1.5 to 3"]],   "1.5 to 3",
-    "square", rose_band_colours[["3 to 5"]],     "3 to 5",
-    "square", rose_band_colours[["5 or more"]],  "5 or more",
-    "square", chart_fills[["band"]],             "Centre: share of hours calm"
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly wind, %s to %s, the six Houston sites with a wind sensor, Uri and Beryl left out. Same scale as figure 2C.6. ",
-      "Steadiness: 1 if the wind keeps one direction, 0 if it swings."
-    ),
-    min(study_years), max(study_years)
-  ),
-  ncol = 4,
-  boxed = FALSE
-)
-
-save_figure(wind_rose_figure, "2c.06_wind_roses.png", 4.6)
-
-save_figure(wind_season_figure, "2c.07_wind_seasons.png", 2.6)
-
-calm_hour_panel <- ggplot(main_calm_hours, aes(hour_local, pct_calm)) +
-  annotate("rect", xmin = -0.5, xmax = 5.5, ymin = -Inf, ymax = Inf, fill = chart_fills[["band"]]) +
-  annotate(
-    "text", x = 2.5, y = Inf, label = "Midnight\nto 6 am", vjust = 1.3, lineheight = 0.95,
-    family = chart_fonts[["mono"]], size = so2_label_size, colour = chart_ink[["secondary"]]
-  ) +
-  geom_line(aes(colour = site_group), linewidth = 0.8) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_y_continuous(limits = c(0, NA), labels = \(x) str_c(x, "%"), expand = expansion(mult = c(0, 0.22))) +
-  hour_axis +
-  labs(title = panel_label(1, "Calm air by hour"), subtitle = "Share of hours with calm air", x = NULL, y = NULL) +
-  theme_paper()
-
-speed_panel_data <- main_band_groups %>%
-  filter(measure %in% cycle_pollutants) %>%
-  mutate(measure = factor(as.character(measure), levels = cycle_pollutants))
-
-speed_calm_labels <- speed_panel_data %>%
-  filter(speed_band == "Calm") %>%
-  summarise(x = mean(mean_speed_ms), top = max(difference_from_typical_ppb), bottom = min(difference_from_typical_ppb), .by = measure) %>%
-  mutate(y = if_else(measure == "NO2", top + 1.7, bottom - 1.7)) %>%
-  mutate(label = "Calm")
-
-speed_panel <- ggplot(speed_panel_data, aes(mean_speed_ms, difference_from_typical_ppb, colour = site_group)) +
-  geom_hline(yintercept = 0, colour = chart_ink[["primary"]], linewidth = 0.35) +
-  geom_line(linewidth = 0.6) +
-  geom_point(aes(shape = site_group), size = 1.5) +
-  scale_shape_manual(values = site_group_shapes, guide = "none") +
-  geom_text(
-    data = speed_calm_labels, aes(x = x, y = y, label = label), inherit.aes = FALSE, hjust = 0,
-    family = chart_fonts[["mono"]], size = so2_label_size, colour = chart_ink[["secondary"]]
-  ) +
-  facet_grid(. ~ measure, labeller = as_labeller(pretty_text)) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_x_continuous(breaks = c(0, 2, 4, 6), labels = \(x) if_else(x == 6, "6 m/s", as.character(x)), expand = expansion(mult = 0.06)) +
-  scale_y_continuous(labels = signed_labels) +
-  labs(title = panel_label(1, "Wind speed"), subtitle = "Above or below a normal hour (ppb)", x = NULL, y = NULL) +
-  theme_paper() +
-  facet_strips
-
-calm_site_order <- main_site_calm %>%
-  distinct(site_group, site_id, local_site_name) %>%
-  mutate(short_name = short_site_name(local_site_name)) %>%
-  arrange(site_group, short_name)
-
-# one box per site of the daily calm-minus-windy gaps, ozone, NO2 and Ox (their sum) side by side. an Ox box near zero
-# means most of the ozone lost in calm air shows up as NO2
-calm_site_boxes <- calm_site_days %>%
-  filter(site_set == "Main", measure %in% c(cycle_pollutants, "Ox")) %>%
-  box_stats("difference_ppb", c("measure", "site_group", "site_id")) %>%
-  inner_join(calm_site_order, by = c("site_group", "site_id"), relationship = "many-to-one") %>%
-  mutate(short_name = factor(short_name, levels = rev(calm_site_order$short_name))) %>%
-  mutate(measure = factor(measure, levels = c("Ozone", "NO2", "Ox")))
-
-stopifnot("Every main calm-air site has an ozone, NO2 and Ox box" = nrow(calm_site_boxes) == 3 * nrow(calm_site_order))
-
-calm_site_panel <- ggplot(calm_site_boxes, aes(y = short_name, colour = site_group, fill = site_group)) +
-  geom_vline(xintercept = 0, colour = chart_ink[["primary"]], linewidth = 0.35) +
-  geom_box_whisker(horizontal = TRUE, width = 0.62) +
-  facet_wrap(~measure, nrow = 1, scales = "free_x", labeller = as_labeller(c(Ozone = "Ozone", NO2 = "NO₂", Ox = "Ox"))) +
-  scale_colour_manual(values = site_group_colours, guide = "none") +
-  scale_fill_manual(values = alpha(site_group_colours, box_fill_alpha), guide = "none") +
-  scale_x_continuous(labels = signed_labels, breaks = scales::breaks_pretty(n = 3)) +
-  labs(title = panel_label(2, "Calm against windy"), subtitle = "Calm hours minus windy hours, per day (ppb)", x = NULL, y = NULL) +
-  theme_paper() +
-  facet_strips +
-  theme(
-    panel.grid.major.y = element_blank(),
-    panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-    panel.spacing.x = unit(4, "pt"),
-    axis.text.x = element_text(size = chart_sizes[["axis"]] - 0.8),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3)
-  )
-
-so2_period_labels <- c("Day, 9 am to 6 pm" = "Day, 9 am to 6 pm", "Night and morning" = "Night, 6 pm to 9 am")
-
-so2_tiles <- main_so2_bands %>%
-  mutate(period = factor(as.character(period), levels = names(period_labels))) %>%
-  mutate(short_name = factor(short_name, levels = rev(site_levels))) %>%
-  mutate(label = if_else(spike_rate_per_1000 >= 10, sprintf("%.0f", spike_rate_per_1000), sprintf("%.1f", spike_rate_per_1000))) %>%
-  mutate(label = if_else(n_spike_hours == 0, "0", label))
-
-so2_wind_panel <- ggplot(so2_tiles, aes(speed_band, short_name, fill = spike_rate_per_1000)) +
-  geom_tile(colour = "white", linewidth = 0.3) +
-  geom_text(
-    aes(label = label, colour = spike_rate_per_1000 > 0.6 * max(spike_rate_per_1000)),
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 1.2) / .pt
-  ) +
-  facet_wrap(~period, ncol = 1, labeller = as_labeller(so2_period_labels)) +
-  scale_fill_gradient(low = "white", high = chart_fills[["accent"]], guide = "none") +
-  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = chart_ink[["secondary"]]), guide = "none") +
-  labs(title = panel_label(2, "SO2 spikes by wind speed"), subtitle = "Spike hours per 1,000, by wind (m/s)", x = NULL, y = NULL) +
-  theme_paper() +
-  facet_strips +
-  so2_site_axis +
-  theme(
-    axis.text.x = element_text(size = chart_sizes[["axis"]] - 0.8),
-    panel.spacing.y = unit(6, "pt"),
-    strip.text.x = element_text(margin = margin(b = 3))
-  )
-
-no2_site_effects <- main_site_calm %>%
-  filter(measure == "NO2")
-
-ozone_site_effects <- main_site_calm %>%
-  filter(measure == "Ozone")
-
-ox_offset_low <- min(group_ox_offset$share_of_ozone_loss_in_no2)
-
-group_line_key <- tribble(
-  ~mark,   ~colour,                                      ~label,              ~shape, ~row,
-  "range", site_group_colours[["Houston Ship Channel"]], "Ship Channel",      16,     1,
-  "range", site_group_colours[["Houston other"]],        "Houston other",     15,     1,
-  "range", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth", 17,     1
-)
-
-calm_figure <- tagged_figure(
-  list(calm_hour_panel, calm_site_panel),
-  bind_rows(
-    group_line_key,
-    tribble(
-      ~mark, ~colour,                  ~label,                                                                                       ~shape, ~row,
-      "box", chart_ink[["secondary"]], "(b) Days: box holds the middle half, line is the median day, whiskers 10th to 90th percentile", 16,     2
-    )
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly data, %s to %s, ordinary hours with wind; calm: under 0.5 m/s. (b) Against windy hours at the same site, ",
-      "hour and month; Ox = ozone + NO2."
-    ),
-    min(study_years), max(study_years)
-  ),
-  ncol = 1,
-  row_weights = c(0.75, 1.25)
-)
-
-save_figure(calm_figure, "2c.08_calm_air.png", 6.2)
-
-wind_speed_figure <- tagged_figure(
-  list(speed_panel, so2_wind_panel),
-  group_line_key,
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly data, %s to %s, ordinary hours with wind; calm: under 0.5 m/s. (a) Against hours at the same site, hour and ",
-      "month. (b) Spike: an hour at %s ppb or more."
-    ),
-    min(study_years), max(study_years), so2_spike_ppb
-  )
-)
-
-save_figure(wind_speed_figure, "2c.13_wind_speed.png", 3.4)
-
-wind_site_record <- wind_site_summary %>%
-  left_join(site_names, by = "site_id", relationship = "many-to-one") %>%
-  select(
-    site_group, site_id, local_site_name, season, n_wind_hours, pct_calm, pct_calm_old_sensor, pct_calm_new_sensor, sonic_wind_from,
-    mean_speed_ms, median_speed_ms, resultant_from_deg, steadiness, prevailing_sector, pct_prevailing_sector
-  ) %>%
-  mutate(across(where(is.double), \(x) round(x, 2)))
-
-wind_rose_record <- bind_rows(
-  mutate(site_roses, n_sites = 1L),
-  houston_roses
-) %>%
-  left_join(site_names, by = "site_id", relationship = "many-to-one") %>%
-  select(level, season, site_group, site_id, local_site_name, n_sites, wind_sector, speed_band, n_hours, pct_of_wind_hours) %>%
-  mutate(pct_of_wind_hours = round(pct_of_wind_hours, 3))
-
-speed_band_record <- speed_band_means %>%
-  mutate(n_sites = coalesce(n_sites, 1L)) %>%
-  mutate(min_site_hours = coalesce(min_site_hours, n_hours)) %>%
-  mutate(across(c(mean_speed_ms, mean_ppb, difference_from_typical_ppb), \(x) round(x, 2)))
-
-wind_records <- list(
-  case_study_wind_sites = wind_site_record,
-  case_study_wind_roses = wind_rose_record,
-  case_study_calm_by_hour = mutate(calm_by_hour, across(c(low_site_pct, high_site_pct, pct_calm), \(x) round(x, 2))),
-  case_study_calm_air = calm_air %>%
-    mutate(across(c(pct_calm, mean_calm_ppb, mean_windy_ppb, calm_minus_windy_ppb, ci_low, ci_high), \(x) round(x, 2))) %>%
-    mutate(plain_ratio = round(plain_ratio, 3)),
-  case_study_wind_speed_bands = speed_band_record,
-  case_study_so2_wind_speed = so2_speed_bands %>%
-    rename(local_site_name = short_name) %>%
-    mutate(mean_speed_ms = round(mean_speed_ms, 2)) %>%
-    mutate(spike_rate_per_1000 = round(spike_rate_per_1000, 2))
-)
-
-stopifnot(
-  "Wind sites: 8 sites by 5 seasons" = nrow(wind_site_record) == 8 * 5,
-  "Wind roses: 8 sites and the Houston average, 5 seasons each, 49 cells per rose" = nrow(wind_rose_record) == (8 + 1) * 5 * 49,
-  "Calm by hour: 2 sets, 3 groups, 24 hours" = nrow(calm_by_hour) == 2 * 3 * 24,
-  "Calm air: one row per set, measure and site or group, with no duplicates" =
-    !anyDuplicated(calm_air[c("site_set", "measure", "level", "site_group", "site_id")]),
-  "Speed bands: 5 bands for every set, measure and site or group" =
-    all(count(speed_band_record, site_set, measure, level, site_group, site_id)$n == length(wind_speed_bands)),
-  "SO2 by wind speed: 5 bands for every set, site and period" =
-    all(count(so2_speed_bands, site_set, site_id, period)$n == length(wind_speed_bands))
-)
-
-save_records(wind_records, records_dir)
-
-wind_dictionary <- tribble(
-  ~table,                        ~column,                       ~description,
-  "case_study_wind_sites",       "site_group",                  "Case-study group: Houston Ship Channel, Houston other or Dallas-Fort Worth",
-  "case_study_wind_sites",       "site_id",                     "AQS site ID of a site with its own wind sensor (Harvard Street, which borrows Croquet's, is left out)",
-  "case_study_wind_sites",       "local_site_name",             "Site name given by the reporting agency",
-  "case_study_wind_sites",       "season",                      "All year, or a meteorological season (winter is December to February)",
-  "case_study_wind_sites",       "n_wind_hours",                "Hours with a wind reading outside Uri and Beryl, the wind-spike hour left out",
-  "case_study_wind_sites",       "pct_calm",                    "Share of wind hours that are calm (below 0.5 m/s)",
-  "case_study_wind_sites",       "pct_calm_old_sensor",         "Calm share on the older wind sensor (all hours at sites that never switched)",
-  "case_study_wind_sites",       "pct_calm_new_sensor",         "Calm share on the sonic sensor; NA at sites that never switched",
-  "case_study_wind_sites",       "sonic_wind_from",             "First day on the sonic wind sensor; NA at sites that never switched",
-  "case_study_wind_sites",       "mean_speed_ms",               "Mean wind speed, m/s",
-  "case_study_wind_sites",       "median_speed_ms",             "Median wind speed, m/s",
-  "case_study_wind_sites",       "resultant_from_deg",          "Direction of the mean wind vector over non-calm hours, degrees the wind comes from, clockwise from north",
-  "case_study_wind_sites",       "steadiness",                  "Length of the mean wind vector over the mean speed, non-calm hours: 1 one direction, 0 evenly spread",
-  "case_study_wind_sites",       "prevailing_sector",           "30-degree sector the wind comes from most often (centre angle), non-calm hours",
-  "case_study_wind_sites",       "pct_prevailing_sector",       "Share of non-calm hours from the prevailing sector",
-  "case_study_wind_roses",       "level",                       "Site, or Houston, 6 sites (the six Houston sites with their own wind, each weighted equally)",
-  "case_study_wind_roses",       "season",                      "All year, or a meteorological season (winter is December to February)",
-  "case_study_wind_roses",       "site_group",                  "Case-study group; NA for the Houston average",
-  "case_study_wind_roses",       "site_id",                     "AQS site ID; NA for the Houston average",
-  "case_study_wind_roses",       "local_site_name",             "Site name given by the reporting agency; NA for the Houston average",
-  "case_study_wind_roses",       "n_sites",                     "Sites behind the row",
-  "case_study_wind_roses",       "wind_sector",                 "30-degree sector the wind comes from (centre angle, 0 is north); NA for calm hours",
-  "case_study_wind_roses",       "speed_band",                  "Calm (below 0.5 m/s), 0.5 to 1.5, 1.5 to 3, 3 to 5 or 5 or more m/s",
-  "case_study_wind_roses",       "n_hours",                     "Wind hours in the sector and band (summed over sites for the Houston average)",
-  "case_study_wind_roses",       "pct_of_wind_hours",           "Share of all wind hours, calm included, so each rose adds up to 100 (site mean for the Houston average)",
-  "case_study_calm_by_hour",     "site_set",                    "Main, or Without new wind sensors (hours on the sonic sensors at the five sites that switched left out)",
-  "case_study_calm_by_hour",     "site_group",                  "Case-study group",
-  "case_study_calm_by_hour",     "hour_local",                  "Hour of day, local standard time (UTC-6)",
-  "case_study_calm_by_hour",     "n_sites",                     "Sites with their own wind sensor in the group",
-  "case_study_calm_by_hour",     "min_wind_hours",              "Wind hours at the group's thinnest site at that hour",
-  "case_study_calm_by_hour",     "low_site_pct",                "Lowest site calm share at that hour",
-  "case_study_calm_by_hour",     "high_site_pct",               "Highest site calm share at that hour",
-  "case_study_calm_by_hour",     "pct_calm",                    "Mean of the sites' calm shares at that hour, each site weighted equally",
-  "case_study_calm_air",         "site_set",                    "Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors",
-  "case_study_calm_air",         "measure",                     "Ozone, NO2 or Ox (ozone + NO2 on hours with both)",
-  "case_study_calm_air",         "level",                       "Site or Group",
-  "case_study_calm_air",         "site_group",                  "Case-study group under that site set",
-  "case_study_calm_air",         "site_id",                     "AQS site ID; NA for group rows",
-  "case_study_calm_air",         "local_site_name",             "Site name given by the reporting agency; NA for group rows",
-  "case_study_calm_air",         "n_hours",                     "Ordinary hours with wind (summed over sites for groups)",
-  "case_study_calm_air",         "n_calm_hours",                "Calm hours among them",
-  "case_study_calm_air",         "n_calm_days",                 "Days with at least one compared calm hour",
-  "case_study_calm_air",         "pct_calm",                    "Calm hours as a share of hours (mean of sites for groups)",
-  "case_study_calm_air",         "mean_calm_ppb",               "Plain mean over calm hours, ppb (mean of sites for groups)",
-  "case_study_calm_air",         "mean_windy_ppb",              "Plain mean over windy hours, ppb (mean of sites for groups)",
-  "case_study_calm_air",         "plain_ratio",                 "mean_calm_ppb over mean_windy_ppb, not matched on time of day",
-  "case_study_calm_air",         "calm_minus_windy_ppb",        "Each calm hour minus the windy mean at the same site, hour of day and month, averaged by day, then over days, ppb",
-  "case_study_calm_air",         "ci_low",                      "Lower end of the 95% range from the 14-day block bootstrap; main set only",
-  "case_study_calm_air",         "ci_high",                     "Upper end of the 95% range from the 14-day block bootstrap; main set only",
-  "case_study_wind_speed_bands", "site_set",                    "Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors",
-  "case_study_wind_speed_bands", "measure",                     "Ozone, NO2 or Ox (ozone + NO2 on hours with both)",
-  "case_study_wind_speed_bands", "level",                       "Site or Group",
-  "case_study_wind_speed_bands", "site_group",                  "Case-study group under that site set",
-  "case_study_wind_speed_bands", "site_id",                     "AQS site ID; NA for group rows",
-  "case_study_wind_speed_bands", "local_site_name",             "Site name given by the reporting agency; NA for group rows",
-  "case_study_wind_speed_bands", "speed_band",                  "Calm (below 0.5 m/s), 0.5 to 1.5, 1.5 to 3, 3 to 5 or 5 or more m/s",
-  "case_study_wind_speed_bands", "n_sites",                     "Sites behind the row",
-  "case_study_wind_speed_bands", "n_hours",                     "Ordinary hours with wind in the band (summed over sites for groups)",
-  "case_study_wind_speed_bands", "min_site_hours",              "Hours at the thinnest site in the band",
-  "case_study_wind_speed_bands", "mean_speed_ms",               "Mean wind speed in the band, m/s (mean of sites for groups)",
-  "case_study_wind_speed_bands", "mean_ppb",                    "Plain mean in the band, ppb (mean of sites for groups)",
-  "case_study_wind_speed_bands", "difference_from_typical_ppb", "Mean of each hour minus the site's mean at the same hour of day and month, ppb (mean of sites for groups)",
-  "case_study_so2_wind_speed",   "site_set",                    "Main, Without Deer Park #2 after its move, or Without new wind sensors",
-  "case_study_so2_wind_speed",   "site_group",                  "Case-study group: Houston Ship Channel or Houston other",
-  "case_study_so2_wind_speed",   "site_id",                     "AQS site ID: state-county-site",
-  "case_study_so2_wind_speed",   "local_site_name",             "Site name, shortened",
-  "case_study_so2_wind_speed",   "period",                      "All hours, Day (9 am to 6 pm) or Night and morning, local standard time",
-  "case_study_so2_wind_speed",   "speed_band",                  "Calm (below 0.5 m/s), 0.5 to 1.5, 1.5 to 3, 3 to 5 or 5 or more m/s",
-  "case_study_so2_wind_speed",   "n_hours",                     "Ordinary SO2 hours with wind in the band and period",
-  "case_study_so2_wind_speed",   "n_spike_hours",               "Hours at or above 5 ppb",
-  "case_study_so2_wind_speed",   "mean_speed_ms",               "Mean wind speed in the band, m/s; NA when the band has no hours",
-  "case_study_so2_wind_speed",   "spike_rate_per_1000",         "Spike hours per 1,000 hours in the band and period"
-)
-
-wind_dictionary <- document_tables(wind_records, wind_dictionary)
-
-replace_own_rows(wind_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
-
-rm(wind_sets, wind_season_hours, calm_measure_hours, calm_sets, calm_differences, so2_wind_hours, so2_wind_sets)
-
-
-
-# 6. POLLUTION ROSES AND SOURCE DIRECTIONS ----
-# which wind directions bring NO2, ozone and SO2 spikes to each site, and whether direction explains the ship
-# channel Ox gap section 3 left over. direction hours only, calm and wind-spike hours have no reliable direction
-channel_features <- read_json(channel_path)$features
-
-feature_sections <- vapply(channel_features, \(feature) feature$properties$channelareaidpk, character(1))
-
-channel_vertices <- bind_rows(lapply(channel_features[feature_sections %in% land_cut_sections], \(feature) {
-  ring <- feature$geometry$coordinates[[1]]
-  tibble(
-    longitude = vapply(ring, \(point) point[[1]], numeric(1)),
-    latitude = vapply(ring, \(point) point[[2]], numeric(1))
-  )
-}))
-
-stopifnot(
-  "All 12 land-cut sections are in the channel file" = all(land_cut_sections %in% feature_sections),
-  "The land-cut channel has vertices" = nrow(channel_vertices) > 100
-)
-
-# 30° sector named by its centre so sector 0 runs 345° up to 15° (like 1e)
-sector_of <- function(degrees) {
-  30 * (floor((degrees + 15) / 30) %% 12)
-}
-
-# bearing from each houston site to every vertex of the channel, ie which way the wind has to come from to bring
-# channel air to the site
-houston_hourly_sites <- site_roles %>%
-  filter(!is.na(km_to_channel)) %>%
-  inner_join(select(harris_groups, site_id, latitude, longitude), by = "site_id", relationship = "one-to-one")
-
-channel_sight_lines <- houston_hourly_sites %>%
-  select(site_id, site_latitude = latitude, site_longitude = longitude) %>%
-  cross_join(channel_vertices) %>%
-  mutate(east_km = (longitude - site_longitude) * km_per_lon_degree_houston) %>%
-  mutate(north_km = (latitude - site_latitude) * km_per_lat_degree) %>%
-  mutate(bearing_deg = (atan2(east_km, north_km) * 180 / pi) %% 360) %>%
-  mutate(vertex_km = sqrt(east_km^2 + north_km^2)) %>%
-  mutate(wind_sector = sector_of(bearing_deg))
-
-channel_bearings <- channel_sight_lines %>%
-  summarise(
-    nearest_bearing_deg = bearing_deg[which.min(vertex_km)],
-    channel_sectors = str_c(sort(unique(wind_sector)), collapse = "; "),
-    n_channel_sectors = n_distinct(wind_sector),
-    .by = site_id
-  ) %>%
-  inner_join(select(houston_hourly_sites, site_group, site_id, km_to_channel), by = "site_id", relationship = "one-to-one")
-
-channel_sectors <- channel_sight_lines %>%
-  distinct(site_id, wind_sector) %>%
-  mutate(in_channel_direction = TRUE)
-
-print(channel_bearings)
-
-stopifnot(
-  "Every Houston hourly site has a bearing to the channel" = nrow(channel_bearings) == nrow(houston_hourly_sites),
-  "The 1c distance matches the nearest vertex within 1 km" =
-    all(abs(channel_sight_lines %>% summarise(d = min(vertex_km), .by = site_id) %>%
-      inner_join(select(site_roles, site_id, km_to_channel), by = "site_id") %>%
-      mutate(gap = d - km_to_channel) %>% pull(gap)) < 1),
-  "From Croquet and Bayland Park the channel lies to the east-northeast" =
-    all(channel_bearings$nearest_bearing_deg[channel_bearings$site_group == "Houston other" & !channel_bearings$site_id %in% transition_sites] < 90)
-)
-
-compass_name <- function(wind_sector) {
-  compass_names[wind_sector / 30 + 1]
-}
-
-# NO2 + ozone by direction vs a normal hour: the site's mean at the same hour and month over its direction
-# hours. ratio over 1 = more than usual comes with wind from that sector
-rose_hours <- hourly %>%
-  filter(is_ordinary_hour, is_direction_hour, pollutant %in% cycle_pollutants) %>%
-  mutate(measure = factor(as.character(pollutant), levels = cycle_pollutants)) %>%
-  mutate(month = month(date_local)) %>%
-  select(
-    measure, site_group, site_id, datetime_utc, hour_local, month, wind_sector, in_transition_band, is_post_method_change,
-    is_post_relocation, is_sonic_wind, value_ppb
-  )
-
-rose_sets <- wind_site_sets(rose_hours)
-
-unchanged_rose_sets <- rose_sets %>%
-  count(site_set, measure) %>%
-  mutate(is_unchanged = site_set != "Main" & n == n[site_set == "Main"], .by = measure) %>%
-  filter(is_unchanged)
-
-rose_sets <- rose_sets %>%
-  anti_join(unchanged_rose_sets, by = c("site_set", "measure"))
-
-rose_typical <- rose_sets %>%
-  summarise(typical_ppb = mean(value_ppb), .by = c(site_set, measure, site_id, hour_local, month))
-
-pollution_roses <- rose_sets %>%
-  left_join(rose_typical, by = c("site_set", "measure", "site_id", "hour_local", "month"), relationship = "many-to-one") %>%
-  summarise(
-    n_hours = n(),
-    mean_ppb = mean(value_ppb),
-    typical_ppb = mean(typical_ppb),
-    .by = c(site_set, measure, site_group, site_id, wind_sector)
-  ) %>%
-  complete(nesting(site_set, measure, site_group, site_id), wind_sector = seq(0, 330, 30), fill = list(n_hours = 0L)) %>%
-  mutate(ratio_to_typical = mean_ppb / typical_ppb) %>%
-  mutate(difference_from_typical_ppb = mean_ppb - typical_ppb) %>%
-  mutate(pct_of_hours = 100 * n_hours / sum(n_hours), .by = c(site_set, measure, site_id)) %>%
-  mutate(is_thin_sector = n_hours < min_sector_hours) %>%
-  left_join(channel_sectors, by = c("site_id", "wind_sector"), relationship = "many-to-one") %>%
-  mutate(in_channel_direction = coalesce(in_channel_direction, FALSE)) %>%
-  arrange(site_set, measure, site_group, site_id, wind_sector)
-
-main_roses <- pollution_roses %>%
-  filter(site_set == "Main")
-
-no2_peaks <- main_roses %>%
-  filter(measure == "NO2", !is_thin_sector) %>%
-  slice_max(ratio_to_typical, n = 1, by = site_id) %>%
-  left_join(site_names, by = "site_id", relationship = "many-to-one")
-
-print(select(no2_peaks, site_group, local_site_name, wind_sector, ratio_to_typical, difference_from_typical_ppb))
-
-houston_no2_peaks <- no2_peaks %>%
-  filter(site_group != "Dallas-Fort Worth")
-
-check_no2_peaks <- pollution_roses %>%
-  filter(site_set != "Main", measure == "NO2", site_group != "Dallas-Fort Worth", !is_thin_sector) %>%
-  slice_max(ratio_to_typical, n = 1, by = c(site_set, site_id))
-
-stopifnot(
-  "Every main site and sector has at least 200 direction hours" = !any(main_roses$is_thin_sector),
-  "Shares of hours add up to 100 for every site" =
-    all(abs(summarise(pollution_roses, s = sum(pct_of_hours), .by = c(site_set, measure, site_id))$s - 100) < 1e-9),
-  "At every Houston site NO2 runs highest with wind from 60° or 90°" = all(houston_no2_peaks$wind_sector %in% c(60, 90)),
-  "Every check keeps the Houston NO2 peak in east wind (45° to 135°)" = all(check_no2_peaks$wind_sector %in% east_sectors)
-)
-
-# SO2 spike hours by direction: share of a site's spikes from each sector next to the share of all its hours from
-# that sector. way more spikes than hours from a sector points to a source that way
-so2_direction_hours <- hourly %>%
-  filter(pollutant == "SO2", is_ordinary_hour, is_direction_hour) %>%
-  mutate(is_spike = value_ppb >= so2_spike_ppb) %>%
-  mutate(period = if_else(hour_local %in% daytime_hours, "Day, 9 am to 6 pm", "Night and morning")) %>%
-  mutate(short_name = short_site_name(local_site_name)) %>%
-  select(
-    site_group, site_id, short_name, datetime_utc, period, wind_sector, in_transition_band, is_post_method_change,
-    is_post_relocation, is_sonic_wind, is_spike
-  )
-
-so2_direction_sets <- wind_site_sets(so2_direction_hours)
-
-unchanged_so2_direction_sets <- so2_direction_sets %>%
-  count(site_set) %>%
-  filter(site_set != "Main", n == n[site_set == "Main"])
-
-so2_direction_sets <- so2_direction_sets %>%
-  anti_join(unchanged_so2_direction_sets, by = "site_set")
-
-so2_directions <- bind_rows(
-  mutate(so2_direction_sets, period = "All hours"),
-  filter(so2_direction_sets, period == "Day, 9 am to 6 pm")
-) %>%
-  summarise(n_hours = n(), n_spike_hours = sum(is_spike), .by = c(site_set, site_group, site_id, short_name, period, wind_sector)) %>%
-  complete(nesting(site_set, site_group, site_id, short_name, period), wind_sector = seq(0, 330, 30), fill = list(n_hours = 0L, n_spike_hours = 0L)) %>%
-  mutate(spike_rate_per_1000 = 1000 * n_spike_hours / n_hours) %>%
-  mutate(pct_of_spike_hours = 100 * n_spike_hours / sum(n_spike_hours), .by = c(site_set, site_id, period)) %>%
-  mutate(pct_of_hours = 100 * n_hours / sum(n_hours), .by = c(site_set, site_id, period)) %>%
-  left_join(channel_sectors, by = c("site_id", "wind_sector"), relationship = "many-to-one") %>%
-  mutate(in_channel_direction = coalesce(in_channel_direction, FALSE)) %>%
-  mutate(period = factor(period, levels = c("All hours", "Day, 9 am to 6 pm"))) %>%
-  arrange(site_set, site_group, short_name, period, wind_sector)
-
-# each site's share of spike hours from the channel side and from the SW, vs the share of its hours from there.
-# 95% ranges resample whole spike episodes like section 4
-main_so2_spikes <- so2_direction_sets %>%
-  filter(site_set == "Main", is_spike) %>%
-  left_join(channel_sectors, by = c("site_id", "wind_sector"), relationship = "many-to-one") %>%
-  mutate(from_channel = coalesce(in_channel_direction, FALSE)) %>%
-  mutate(from_southwest = wind_sector %in% southwest_sectors) %>%
-  arrange(site_id, datetime_utc) %>%
-  mutate(episode = cumsum(is.na(lag(datetime_utc)) | as.numeric(difftime(datetime_utc, lag(datetime_utc), units = "hours")) > 1), .by = site_id)
-
-set.seed(bootstrap_seed)
-
-so2_direction_shares <- main_so2_spikes %>%
-  summarise(
-    n_spike_hours = n(),
-    n_episodes = n_distinct(episode),
-    pct_spikes_from_channel = 100 * mean(from_channel),
-    channel_range = list(100 * episode_mean_range(as.numeric(from_channel), episode)),
-    pct_spikes_from_southwest = 100 * mean(from_southwest),
-    southwest_range = list(100 * episode_mean_range(as.numeric(from_southwest), episode)),
-    .by = c(site_group, site_id, short_name)
-  ) %>%
-  mutate(channel_ci_low = vapply(channel_range, \(r) r[1], numeric(1))) %>%
-  mutate(channel_ci_high = vapply(channel_range, \(r) r[2], numeric(1))) %>%
-  mutate(southwest_ci_low = vapply(southwest_range, \(r) r[1], numeric(1))) %>%
-  mutate(southwest_ci_high = vapply(southwest_range, \(r) r[2], numeric(1))) %>%
-  select(-channel_range, -southwest_range) %>%
-  inner_join(
-    so2_directions %>%
-      filter(site_set == "Main", period == "All hours") %>%
-      summarise(
-        pct_hours_from_channel = sum(pct_of_hours[in_channel_direction]),
-        pct_hours_from_southwest = sum(pct_of_hours[wind_sector %in% southwest_sectors]),
-        .by = site_id
-      ),
-    by = "site_id", relationship = "one-to-one"
-  )
-
-print(so2_direction_shares, width = Inf)
-
-so2_share <- function(site_name, column) {
-  so2_direction_shares[[column]][so2_direction_shares$short_name == site_name]
-}
-
-croquet_day_rates <- so2_directions %>%
-  filter(site_set == "Main", short_name == "Croquet", period == "Day, 9 am to 6 pm") %>%
-  summarise(
-    southwest_rate = 1000 * sum(n_spike_hours[wind_sector %in% southwest_sectors]) / sum(n_hours[wind_sector %in% southwest_sectors]),
-    other_rate = 1000 * sum(n_spike_hours[!wind_sector %in% southwest_sectors]) / sum(n_hours[!wind_sector %in% southwest_sectors])
-  )
-
-check_croquet_shares <- so2_direction_sets %>%
-  filter(site_set != "Main", is_spike, short_name == "Croquet") %>%
-  summarise(pct_from_southwest = 100 * mean(wind_sector %in% southwest_sectors), .by = site_set)
-
-print(croquet_day_rates)
-
-stopifnot(
-  "Croquet's spikes come from the southwest in over half of spike hours, range above half" =
-    so2_share("Croquet", "southwest_ci_low") > 50,
-  "Southwest wind holds under a quarter of Croquet's hours" = so2_share("Croquet", "pct_hours_from_southwest") < 25,
-  "Croquet's spikes almost never come from the channel side" = so2_share("Croquet", "pct_spikes_from_channel") < 5,
-  "Park Place's spikes come from the channel side in over half of spike hours" =
-    so2_share("Park Place", "channel_ci_low") > 50,
-  "Park Place's spikes come from the channel side at least twice as often as its hours do" =
-    so2_share("Park Place", "pct_spikes_from_channel") >= 2 * so2_share("Park Place", "pct_hours_from_channel"),
-  "Every check keeps Croquet's southwest share above half" = all(check_croquet_shares$pct_from_southwest > 50)
-)
-
-# shared houston wind for the Ox gap: one direction per hour from the vector mean of the houston sites' own sensors,
-# and again from just their old sensors for the sensor check
-houston_wind_hours <- hourly_weather %>%
-  filter(region == "Houston", wind_source_site == site_id, !is.na(wind_sector), !is_wind_spike, is.na(event_name)) %>%
-  select(site_id, datetime_utc, wind_u_ms, wind_v_ms, is_sonic_wind)
-
-shared_wind <- bind_rows(
-  houston_wind_hours %>%
-    mutate(wind_set = "All sensors"),
-  houston_wind_hours %>%
-    filter(!is_sonic_wind) %>%
-    mutate(wind_set = "Old sensors")
-) %>%
-  summarise(n_wind_sites = n(), mean_u = mean(wind_u_ms), mean_v = mean(wind_v_ms), .by = c(wind_set, datetime_utc)) %>%
-  mutate(shared_speed_ms = sqrt(mean_u^2 + mean_v^2)) %>%
-  mutate(shared_from_deg = (atan2(-mean_u, -mean_v) * 180 / pi) %% 360) %>%
-  filter(n_wind_sites >= min_wind_sites, shared_speed_ms >= 0.5) %>%
-  mutate(wind_sector = sector_of(shared_from_deg)) %>%
-  left_join(quadrant_sectors, by = "wind_sector", relationship = "many-to-one") %>%
-  select(wind_set, datetime_utc, n_wind_sites, shared_speed_ms, wind_sector, quadrant)
-
-print(count(shared_wind, wind_set, quadrant))
-
-stopifnot(
-  "Six Houston sites have their own wind sensor" = n_distinct(houston_wind_hours$site_id) == 6,
-  "Every shared-wind hour has a sector and quadrant" = !anyNA(shared_wind$quadrant)
-)
-
-wind_ox_gaps <- ox_hours %>%
-  filter(site_group != "Dallas-Fort Worth") %>%
-  hourly_site_sets() %>%
-  pivot_longer(c(ozone_ppb, no2_ppb, ox_ppb), names_to = "measure", values_to = "value_ppb") %>%
-  mutate(measure = factor(measure, levels = c("ozone_ppb", "no2_ppb", "ox_ppb"), labels = ox_measures)) %>%
-  summarise(group_ppb = mean(value_ppb), .by = c(site_set, measure, site_group, datetime_utc, date_local, season)) %>%
-  mutate(site_group = if_else(site_group == "Houston Ship Channel", "ship_channel_ppb", "houston_other_ppb")) %>%
-  pivot_wider(names_from = site_group, values_from = group_ppb) %>%
-  filter(!is.na(ship_channel_ppb), !is.na(houston_other_ppb)) %>%
-  mutate(gap_ppb = ship_channel_ppb - houston_other_ppb) %>%
-  select(site_set, measure, datetime_utc, date_local, season, gap_ppb)
-
-ox_wind_gaps <- bind_rows(
-  wind_ox_gaps %>%
-    inner_join(filter(shared_wind, wind_set == "All sensors"), by = "datetime_utc", relationship = "many-to-one"),
-  wind_ox_gaps %>%
-    filter(site_set == "Main") %>%
-    inner_join(filter(shared_wind, wind_set == "Old sensors"), by = "datetime_utc", relationship = "many-to-one") %>%
-    mutate(site_set = sensor_check_level)
-) %>%
-  mutate(site_set = factor(as.character(site_set), levels = c(hourly_check_levels, sensor_check_level)))
-
-# wind from the channel toward houston other: the sectors where the channel sits from the houston other ozone sites in
-# each set (bayland park, plus harvard street where it's kept)
-houston_other_ox_sites <- ox_hours %>%
-  filter(site_group == "Houston other") %>%
-  distinct(site_id, in_transition_band)
-
-channel_wind_sectors <- tibble(site_set = factor(c(hourly_check_levels, sensor_check_level), levels = c(hourly_check_levels, sensor_check_level))) %>%
-  cross_join(houston_other_ox_sites) %>%
-  filter(!(site_set == "Without the transition band" & in_transition_band)) %>%
-  inner_join(channel_sectors, by = "site_id", relationship = "many-to-many") %>%
-  distinct(site_set, wind_sector) %>%
-  mutate(is_channel_wind = TRUE)
-
-ox_wind_gaps <- ox_wind_gaps %>%
-  left_join(channel_wind_sectors, by = c("site_set", "wind_sector"), relationship = "many-to-one") %>%
-  mutate(is_channel_wind = coalesce(is_channel_wind, FALSE))
-
-print(arrange(channel_wind_sectors, site_set, wind_sector), n = Inf)
-
-# each day's mean gap within a direction, then the mean over days like section 3. directions = the 12 sectors over the
-# year, the 4 quadrants by season, and channel wind vs all other wind
-direction_day_gaps <- bind_rows(
-  ox_wind_gaps %>%
-    mutate(direction_type = "Sector", direction = as.character(wind_sector), season = "All year"),
-  ox_wind_gaps %>%
-    mutate(direction_type = "Quadrant", direction = quadrant, season = "All year"),
-  ox_wind_gaps %>%
-    mutate(direction_type = "Quadrant", direction = quadrant, season = as.character(season)),
-  ox_wind_gaps %>%
-    mutate(direction_type = "Channel or other", direction = if_else(is_channel_wind, "From the channel", "Other"), season = "All year"),
-  ox_wind_gaps %>%
-    mutate(direction_type = "Channel or other", direction = if_else(is_channel_wind, "From the channel", "Other"), season = as.character(season))
-) %>%
-  summarise(n_hours = n(), gap_ppb = mean(gap_ppb), .by = c(site_set, measure, direction_type, direction, season, date_local)) %>%
-  arrange(site_set, measure, direction_type, direction, season, date_local)
-
-set.seed(bootstrap_seed)
-
-ox_direction_ranges <- direction_day_gaps %>%
-  filter(site_set %in% c("Main", "Without the transition band"), measure == "Ox", direction_type != "Sector") %>%
-  summarise(range = list(block_mean_range(gap_ppb)), .by = c(site_set, measure, direction_type, direction, season)) %>%
-  mutate(ox_ci_low = vapply(range, \(r) r[1], numeric(1))) %>%
-  mutate(ox_ci_high = vapply(range, \(r) r[2], numeric(1))) %>%
-  select(-range, -measure)
-
-ox_by_wind <- direction_day_gaps %>%
-  summarise(n_hours = sum(n_hours), n_days = n(), gap_ppb = mean(gap_ppb), .by = c(site_set, measure, direction_type, direction, season)) %>%
-  mutate(measure = str_to_lower(measure)) %>%
-  pivot_wider(names_from = measure, values_from = gap_ppb, names_glue = "{measure}_gap_ppb") %>%
-  left_join(ox_direction_ranges, by = c("site_set", "direction_type", "direction", "season"), relationship = "one-to-one") %>%
-  mutate(share_of_ozone_gap_closed = 1 - ox_gap_ppb / ozone_gap_ppb) %>%
-  mutate(season = factor(season, levels = season_levels)) %>%
-  arrange(site_set, direction_type, season, direction)
-
-ox_by_wind %>%
-  filter(site_set %in% c("Main", "Without the transition band"), direction_type == "Quadrant") %>%
-  select(site_set, season, direction, n_hours, ozone_gap_ppb, ox_gap_ppb, ox_ci_low, ox_ci_high) %>%
-  mutate(across(where(is.double), \(x) round(x, 2))) %>%
-  print(n = Inf)
-
-channel_or_other <- ox_by_wind %>%
-  filter(direction_type == "Channel or other")
-
-channel_or_other %>%
-  select(site_set, season, direction, n_hours, ozone_gap_ppb, ox_gap_ppb, ox_ci_low, ox_ci_high, share_of_ozone_gap_closed) %>%
-  mutate(across(where(is.double), \(x) round(x, 2))) %>%
-  print(n = Inf)
-
-channel_year <- channel_or_other %>%
-  filter(season == "All year") %>%
-  select(site_set, direction, ox_gap_ppb, ox_ci_low, ox_ci_high) %>%
-  pivot_wider(names_from = direction, values_from = c(ox_gap_ppb, ox_ci_low, ox_ci_high))
-
-channel_gap <- function(set, column) {
-  channel_year[[column]][channel_year$site_set == set]
-}
-
-south_without_harvard <- ox_by_wind %>%
-  filter(site_set == "Without the transition band", direction_type == "Quadrant", season == "All year", direction == "South")
-
-stopifnot(
-  "Every quadrant in every season rests on at least 300 hours" =
-    min(ox_by_wind$n_hours[ox_by_wind$direction_type == "Quadrant"]) >= 300,
-  "Every check has a wider Ox gap in wind from the channel than in other wind" =
-    all(channel_year$`ox_gap_ppb_From the channel` < channel_year$ox_gap_ppb_Other),
-  "In wind from the channel the Ox gap's 95% range is below zero, with and without Harvard Street" =
-    channel_gap("Main", "ox_ci_high_From the channel") < 0 && channel_gap("Without the transition band", "ox_ci_high_From the channel") < 0,
-  "Without Harvard Street, the Ox gap in other wind is within 0.5 ppb of zero" =
-    abs(channel_gap("Without the transition band", "ox_gap_ppb_Other")) <= 0.5,
-  "Without Harvard Street, south wind gives the Ship Channel slightly more Ox, range above zero" = south_without_harvard$ox_ci_low > 0
-)
-
-# harvard street (houston other site closest to the channel) vs bayland park (farthest), same shared
-# wind. higher Ox at harvard street with channel-side wind would fit channel air reaching it first
-harvard_site <- transition_sites
-
-bayland_site <- site_roles %>%
-  filter(site_group == "Houston other", !in_transition_band, site_id %in% ox_hours$site_id) %>%
-  pull(site_id)
-
-harvard_bayland_gaps <- ox_hours %>%
-  filter(site_id %in% c(harvard_site, bayland_site)) %>%
-  mutate(site = if_else(site_id == harvard_site, "harvard", "bayland")) %>%
-  select(site, datetime_utc, date_local, ozone_ppb, no2_ppb, ox_ppb) %>%
-  pivot_wider(names_from = site, values_from = c(ozone_ppb, no2_ppb, ox_ppb)) %>%
-  filter(!is.na(ox_ppb_harvard), !is.na(ox_ppb_bayland)) %>%
-  inner_join(filter(shared_wind, wind_set == "All sensors"), by = "datetime_utc", relationship = "one-to-one") %>%
-  mutate(ozone_gap = ozone_ppb_harvard - ozone_ppb_bayland, no2_gap = no2_ppb_harvard - no2_ppb_bayland, ox_gap = ox_ppb_harvard - ox_ppb_bayland)
-
-set.seed(bootstrap_seed)
-
-harvard_bayland <- harvard_bayland_gaps %>%
-  summarise(n_hours = n(), ozone_gap = mean(ozone_gap), no2_gap = mean(no2_gap), ox_gap = mean(ox_gap), .by = c(wind_sector, date_local)) %>%
-  arrange(wind_sector, date_local) %>%
-  summarise(
-    n_hours = sum(n_hours),
-    n_days = n(),
-    ozone_gap_ppb = mean(ozone_gap),
-    no2_gap_ppb = mean(no2_gap),
-    ox_gap_ppb = mean(ox_gap),
-    range = list(block_mean_range(ox_gap)),
-    .by = wind_sector
-  ) %>%
-  mutate(ox_ci_low = vapply(range, \(r) r[1], numeric(1))) %>%
-  mutate(ox_ci_high = vapply(range, \(r) r[2], numeric(1))) %>%
-  select(-range) %>%
-  left_join(filter(channel_sectors, site_id == harvard_site) %>% select(-site_id), by = "wind_sector", relationship = "one-to-one") %>%
-  mutate(in_channel_direction = coalesce(in_channel_direction, FALSE)) %>%
-  arrange(wind_sector)
-
-print(mutate(harvard_bayland, across(where(is.double), \(x) round(x, 2))))
-
-stopifnot(
-  "Harvard Street and Bayland Park pair on at least 20,000 hours" = sum(harvard_bayland$n_hours) >= 20000,
-  "Every sector has at least 200 paired hours" = min(harvard_bayland$n_hours) >= min_sector_hours
-)
-
-channel_shade <- "#fbe3d7"
-
-above_normal_fill <- chart_fills[["accent"]]
-
-below_normal_fill <- "#C8C8C8"
-
-spike_fill <- "#123E6B"
-
-compass_words <- c(
-  "north", "north-northeast", "east-northeast", "east", "east-southeast", "south-southeast", "south", "south-southwest",
-  "west-southwest", "west", "west-northwest", "north-northwest"
-)
-
-no2_rose_order <- channel_bearings %>%
-  filter(site_id %in% main_roses$site_id[main_roses$measure == "NO2"]) %>%
-  arrange(km_to_channel)
-
-so2_rose_order <- channel_bearings %>%
-  filter(site_id %in% so2_direction_shares$site_id) %>%
-  inner_join(select(so2_direction_shares, site_id, short_name), by = "site_id", relationship = "one-to-one") %>%
-  mutate(order = match(short_name, c("Park Place", "Croquet", "Deer Park #2", "Clinton"))) %>%
-  arrange(order)
-
-no2_rose_top <- 0.1 * ceiling(10 * max(main_roses$ratio_to_typical[main_roses$measure == "NO2" & main_roses$site_id %in% no2_rose_order$site_id]))
-
-main_so2_directions <- so2_directions %>%
-  filter(site_set == "Main", period == "All hours")
-
-so2_rose_top <- 10 * ceiling(max(main_so2_directions$pct_of_spike_hours, main_so2_directions$pct_of_hours) / 10)
-
-direction_rose_base <- function(sectors_toward_channel, top, panel_number, name, group_label, caption, radius_scale = "identity") {
-  list(
-    annotate(
-      "rect", xmin = sectors_toward_channel - 15, xmax = sectors_toward_channel + 15, ymin = 0, ymax = top, fill = channel_shade
-    ),
-    geom_text(
-      data = compass_points, aes(x = wind_sector, y = top * 1.12, label = label), inherit.aes = FALSE,
-      family = chart_fonts[["mono"]], size = chart_sizes[["axis"]] / .pt, colour = chart_ink[["muted"]]
-    ),
-    annotate("path", x = seq(-15, 345, 1), y = top, colour = chart_ink[["axis"]], linewidth = 0.3),
-    scale_x_continuous(limits = c(-15, 345), expand = expansion(0)),
-    scale_y_continuous(limits = c(0, top), expand = expansion(0), transform = radius_scale, oob = scales::oob_keep),
-    coord_polar(start = -pi / 12, clip = "off"),
-    labs(title = panel_label(panel_number, name), subtitle = group_label, caption = caption, x = NULL, y = NULL),
-    theme_paper(),
-    theme(
-      axis.text = element_blank(),
-      axis.ticks = element_blank(),
-      panel.grid.major = element_blank(),
-      panel.grid.major.x = element_blank(),
-      panel.grid.major.y = element_blank(),
-      plot.caption = panel_note_text,
-      plot.margin = margin(0, 18, 8, 0)
-    )
-  )
-}
-
-site_sectors_toward_channel <- function(site) {
-  channel_sectors$wind_sector[channel_sectors$site_id == site]
-}
-
-no2_rose_panel <- function(site, panel_number) {
-  petals <- main_roses %>%
-    filter(measure == "NO2", site_id == site) %>%
-    mutate(petal_fill = if_else(ratio_to_typical > 1, above_normal_fill, below_normal_fill))
-  peak <- slice_max(petals, ratio_to_typical, n = 1)
-  site_row <- filter(no2_rose_order, site_id == site)
-  ggplot(petals) +
-    direction_rose_base(
-      site_sectors_toward_channel(site), no2_rose_top, panel_number,
-      short_site_name(site_names$local_site_name[site_names$site_id == site]),
-      group_kickers[[as.character(site_row$site_group)]],
-      sprintf("Most NO2 in %s wind: %.1f times usual", compass_words[peak$wind_sector / 30 + 1], peak$ratio_to_typical)
-    ) +
-    geom_rect(aes(xmin = wind_sector - 12, xmax = wind_sector + 12, ymin = 0, ymax = ratio_to_typical, fill = petal_fill)) +
-    annotate("path", x = seq(-15, 345, 1), y = 1, colour = chart_ink[["primary"]], linewidth = 0.5) +
-    scale_fill_identity()
-}
-
-so2_rose_panel <- function(site, panel_number) {
-  sectors <- main_so2_directions %>%
-    filter(site_id == site) %>%
-    arrange(wind_sector) %>%
-    mutate(next_pct_of_hours = lead(pct_of_hours, default = first(pct_of_hours)))
-  shares <- filter(so2_direction_shares, site_id == site)
-  caption <- if (shares$site_group == "Houston other") {
-    sprintf("Southwest: %.0f%% of spikes, %.0f%% of hours", shares$pct_spikes_from_southwest, shares$pct_hours_from_southwest)
-  } else {
-    sprintf("Channel side: %.0f%% of spikes, %.0f%% of hours", shares$pct_spikes_from_channel, shares$pct_hours_from_channel)
-  }
-  ggplot(sectors) +
-    direction_rose_base(
-      site_sectors_toward_channel(site), so2_rose_top, panel_number, shares$short_name,
-      group_kickers[[as.character(shares$site_group)]], caption, radius_scale = "sqrt"
-    ) +
-    geom_rect(aes(xmin = wind_sector - 12, xmax = wind_sector + 12, ymin = 0, ymax = pct_of_spike_hours), fill = spike_fill) +
-    geom_segment(aes(x = wind_sector - 15, xend = wind_sector + 15, y = pct_of_hours, yend = pct_of_hours), colour = chart_ink[["primary"]], linewidth = 0.45) +
-    geom_segment(aes(x = wind_sector + 15, xend = wind_sector + 15, y = pct_of_hours, yend = next_pct_of_hours), colour = chart_ink[["primary"]], linewidth = 0.45)
-}
-
-no2_rose_panels <- lapply(seq_along(no2_rose_order$site_id), \(i) no2_rose_panel(no2_rose_order$site_id[i], i))
-
-so2_rose_panels <- lapply(seq_along(so2_rose_order$site_id), \(i) so2_rose_panel(so2_rose_order$site_id[i], i))
-
-stopifnot(
-  "Four NO2 roses and four SO2 roses" = length(no2_rose_panels) == 4 && length(so2_rose_panels) == 4,
-  "Every NO2 petal fits inside its scale" = no2_rose_top >= max(main_roses$ratio_to_typical[main_roses$measure == "NO2" & main_roses$site_id %in% no2_rose_order$site_id]),
-  "Croquet's spikes come from the far side of the channel" = so2_share("Croquet", "pct_spikes_from_channel") < 5
-)
-
-no2_rose_figure <- tagged_figure(
-  no2_rose_panels,
-  tribble(
-    ~mark,    ~colour,           ~label,
-    "square", above_normal_fill, "More NO2 than usual",
-    "square", below_normal_fill, "Less than usual",
-    "line",   chart_ink[["primary"]], "Usual",
-    "square", channel_shade,     "Toward the Ship Channel"
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly data, %s to %s, ordinary hours with a wind direction; 30\u00b0 sectors. Usual: the site's own mean at the same ",
-      "hour and month, so time of day and season do not shape the petals. Harvard Street uses Croquet's wind."
-    ),
-    min(study_years), max(study_years)
-  ),
-  boxed = FALSE
-)
-
-save_figure(no2_rose_figure, "2c.09_no2_roses.png", 6.6)
-
-so2_rose_figure <- tagged_figure(
-  so2_rose_panels,
-  tribble(
-    ~mark,    ~colour,                ~label,
-    "square", spike_fill,             "Spike hours",
-    "line",   chart_ink[["primary"]], "All hours",
-    "square", channel_shade,          "Toward the Ship Channel"
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly data, %s to %s, ordinary hours with a wind direction; 30\u00b0 sectors. Spike: an hour at %s ppb or more. Petal ",
-      "area shows each direction's share; past the outline, spikes come from that side more often than the wind does."
-    ),
-    min(study_years), max(study_years), so2_spike_ppb
-  ),
-  boxed = FALSE
-)
-
-save_figure(so2_rose_figure, "2c.10_so2_roses.png", 6.6)
-
-main_channel_sectors <- channel_wind_sectors$wind_sector[channel_wind_sectors$site_set == "Main"]
-
-wind_type_fills <- c("Wind from the channel" = "#6E6E6E", "Other wind" = below_normal_fill)
-
-harvard_labels <- c("Main" = "With Harvard St", "Without the transition band" = "Without Harvard St")
-
-channel_bars <- ox_by_wind %>%
-  filter(direction_type == "Channel or other", season == "All year", site_set %in% names(harvard_labels)) %>%
-  mutate(set_label = factor(harvard_labels[as.character(site_set)], levels = harvard_labels)) %>%
-  mutate(wind_type = factor(if_else(direction == "Other", "Other wind", "Wind from the channel"), levels = names(wind_type_fills))) %>%
-  mutate(label = minus_sign(sprintf("%+.1f", ox_gap_ppb))) %>%
-  mutate(label_y = ox_gap_ppb) %>%
-  mutate(label_vjust = if_else(ox_gap_ppb < 0, 1.5, -0.6))
-
-bar_dodge <- position_dodge(width = 0.78)
-
-channel_bar_panel <- ggplot(channel_bars, aes(set_label, ox_gap_ppb, fill = wind_type)) +
-  geom_hline(yintercept = 0, colour = chart_ink[["primary"]], linewidth = 0.35) +
-  geom_col(position = bar_dodge, width = 0.72) +
-  geom_text(
-    aes(y = label_y, label = label, vjust = label_vjust), position = bar_dodge,
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.4) / .pt, colour = chart_ink[["primary"]]
-  ) +
-  edge_text(
-    c("Ship Channel has more Ox", "Houston other has more Ox"), "left", c("top", "bottom"),
-    size = chart_sizes[["label"]] - 1.2, colour = chart_ink[["muted"]]
-  ) +
-  scale_fill_manual(values = wind_type_fills, guide = "none") +
-  scale_y_continuous(labels = signed_labels, expand = expansion(mult = c(0.3, 0.3))) +
-  labs(title = panel_label(1, "Over the year"), subtitle = "Ox gap, all seasons (ppb)", x = NULL, y = NULL) +
-  theme_paper() +
-  theme(axis.text.x = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.6))
-
-season_tiles <- ox_by_wind %>%
-  filter(direction_type == "Channel or other", site_set %in% names(harvard_labels)) %>%
-  mutate(facet = factor(harvard_labels[as.character(site_set)], levels = harvard_labels)) %>%
-  mutate(direction = factor(if_else(direction == "Other", "Other\nwind", "Channel\nwind"), levels = c("Channel\nwind", "Other\nwind"))) %>%
-  mutate(season = factor(as.character(season), levels = rev(season_levels))) %>%
-  mutate(excludes_zero = ox_ci_high < 0 | ox_ci_low > 0) %>%
-  mutate(label = minus_sign(sprintf("%+.1f", abs(ox_gap_ppb) * sign(round(ox_gap_ppb, 1)))))
-
-tile_limit <- ceiling(max(abs(season_tiles$ox_gap_ppb)))
-
-ox_season_panel <- ggplot(season_tiles, aes(direction, season, fill = ox_gap_ppb)) +
-  geom_tile(colour = "white", linewidth = 0.4) +
-  geom_text(
-    aes(label = label, colour = excludes_zero),
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.6) / .pt
-  ) +
-  scale_colour_manual(values = c(`TRUE` = chart_ink[["primary"]], `FALSE` = chart_ink[["muted"]]), guide = "none") +
-  facet_grid(. ~ facet) +
-  scale_fill_gradient2(
-    low = site_group_colours[["Houston other"]], mid = "white", high = site_group_colours[["Houston Ship Channel"]], midpoint = 0,
-    limits = c(-tile_limit, tile_limit), guide = "none"
-  ) +
-  scale_x_discrete(position = "top") +
-  scale_y_discrete(labels = pretty_text) +
-  labs(title = panel_label(2, "By season"), subtitle = "The same gap, season by season (ppb)", x = NULL, y = NULL) +
-  theme_paper() +
-  facet_strips +
-  theme(
-    panel.grid.major = element_blank(),
-    axis.text.x.top = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.2, lineheight = 0.9),
-    axis.text.y = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["muted"]], size = chart_sizes[["axis"]] - 0.6),
-    strip.text.x = element_text(margin = margin(b = 4), size = chart_sizes[["axis"]] - 0.6),
-    panel.spacing.x = unit(8, "pt")
-  )
-
-without_harvard_channel <- channel_gap("Without the transition band", "ox_gap_ppb_From the channel")
-
-ox_wind_figure <- tagged_figure(
-  list(channel_bar_panel, ox_season_panel),
-  tribble(
-    ~mark,    ~colour,                                     ~label,
-    "square", wind_type_fills[["Wind from the channel"]],  "Wind from the channel",
-    "square", below_normal_fill,                           "Other wind",
-    "square", site_group_colours[["Houston other"]],       "Houston other more Ox",
-    "square", site_group_colours[["Houston Ship Channel"]], "Ship Channel more Ox"
-  ),
-  source_note = sprintf(
-    str_c(
-      "Source: EPA AQS hourly data, %s to %s; wind: mean of the 6 Houston sensors, calm hours left out. Channel wind: %d\u00b0 to %d\u00b0, ",
-      "where the channel lies from Bayland Park and Harvard Street. (b) Grey values: their 95%% range includes zero."
-    ),
-    min(study_years), max(study_years), min(main_channel_sectors) - 15, max(main_channel_sectors) + 15
-  ),
-  widths = c(1, 1.15)
-)
-
-save_figure(ox_wind_figure, "2c.11_ox_by_wind.png", 4.4)
-
-channel_record <- channel_bearings %>%
-  left_join(site_names, by = "site_id", relationship = "one-to-one") %>%
-  left_join(select(so2_direction_shares, -site_group, -short_name), by = "site_id", relationship = "one-to-one") %>%
-  select(
-    site_group, site_id, local_site_name, km_to_channel, nearest_bearing_deg, channel_sectors, n_channel_sectors, n_spike_hours,
-    n_episodes, pct_spikes_from_channel, channel_ci_low, channel_ci_high, pct_hours_from_channel, pct_spikes_from_southwest,
-    southwest_ci_low, southwest_ci_high, pct_hours_from_southwest
-  ) %>%
-  mutate(across(where(is.double), \(x) round(x, 2))) %>%
-  arrange(site_group, km_to_channel)
-
-rose_record <- pollution_roses %>%
-  left_join(site_names, by = "site_id", relationship = "many-to-one") %>%
-  select(
-    site_set, measure, site_group, site_id, local_site_name, wind_sector, in_channel_direction, n_hours, pct_of_hours, is_thin_sector,
-    mean_ppb, typical_ppb, ratio_to_typical, difference_from_typical_ppb
-  ) %>%
-  mutate(across(c(pct_of_hours, mean_ppb, typical_ppb, difference_from_typical_ppb), \(x) round(x, 2))) %>%
-  mutate(ratio_to_typical = round(ratio_to_typical, 3))
-
-ox_wind_record <- bind_rows(
-  ox_by_wind %>%
-    mutate(comparison = "Ship Channel minus Houston other", season = as.character(season)),
-  harvard_bayland %>%
-    mutate(comparison = "Harvard Street minus Bayland Park", site_set = factor("Main", levels = levels(ox_by_wind$site_set))) %>%
-    mutate(direction_type = "Sector", direction = as.character(wind_sector), season = "All year") %>%
-    select(-wind_sector, -in_channel_direction)
-) %>%
-  select(
-    comparison, site_set, direction_type, direction, season, n_hours, n_days, ozone_gap_ppb, no2_gap_ppb, ox_gap_ppb, ox_ci_low,
-    ox_ci_high, share_of_ozone_gap_closed
-  ) %>%
-  mutate(across(c(ozone_gap_ppb, no2_gap_ppb, ox_gap_ppb, ox_ci_low, ox_ci_high), \(x) round(x, 2))) %>%
-  mutate(share_of_ozone_gap_closed = round(share_of_ozone_gap_closed, 3))
-
-direction_records <- list(
-  case_study_channel_bearings = channel_record,
-  case_study_pollution_roses = rose_record,
-  case_study_so2_directions = so2_directions %>%
-    rename(local_site_name = short_name) %>%
-    mutate(across(c(spike_rate_per_1000, pct_of_spike_hours, pct_of_hours), \(x) round(x, 2))),
-  case_study_ox_gap_by_wind = ox_wind_record
-)
-
-stopifnot(
-  "Channel bearings: one row per Houston hourly site" = nrow(channel_record) == nrow(houston_hourly_sites),
-  "Pollution roses: 12 sectors for every set, measure and site" = all(count(rose_record, site_set, measure, site_id)$n == 12),
-  "SO2 directions: 12 sectors for every set, site and period" = all(count(so2_directions, site_set, site_id, period)$n == 12),
-  "Ox gap by wind: one row per comparison, set, direction and season" =
-    !anyDuplicated(ox_wind_record[c("comparison", "site_set", "direction_type", "direction", "season")])
-)
-
-save_records(direction_records, records_dir)
-
-direction_dictionary <- tribble(
-  ~table,                        ~column,                       ~description,
-  "case_study_channel_bearings", "site_group",                  "Case-study group: Houston Ship Channel or Houston other",
-  "case_study_channel_bearings", "site_id",                     "AQS site ID of a Houston hourly site",
-  "case_study_channel_bearings", "local_site_name",             "Site name given by the reporting agency",
-  "case_study_channel_bearings", "km_to_channel",               "Distance to the land-cut Ship Channel in km, from 1c",
-  "case_study_channel_bearings", "nearest_bearing_deg",         "Compass bearing from the site to the nearest point of the channel, degrees clockwise from north",
-  "case_study_channel_bearings", "channel_sectors",             "30-degree wind sectors (centre angles) in which the land-cut channel lies from the site",
-  "case_study_channel_bearings", "n_channel_sectors",           "Number of those sectors",
-  "case_study_channel_bearings", "n_spike_hours",               "SO2 spike hours (5 ppb or more) with a wind direction; NA at sites without SO2",
-  "case_study_channel_bearings", "n_episodes",                  "Runs of consecutive spike hours among them",
-  "case_study_channel_bearings", "pct_spikes_from_channel",     "Share of spike hours with wind from the channel sectors",
-  "case_study_channel_bearings", "channel_ci_low",              "Lower end of its 95% range from resampling whole episodes",
-  "case_study_channel_bearings", "channel_ci_high",             "Upper end of its 95% range from resampling whole episodes",
-  "case_study_channel_bearings", "pct_hours_from_channel",      "Share of all SO2 hours with wind from the channel sectors",
-  "case_study_channel_bearings", "pct_spikes_from_southwest",   "Share of spike hours with wind from 195 to 255 degrees",
-  "case_study_channel_bearings", "southwest_ci_low",            "Lower end of its 95% range from resampling whole episodes",
-  "case_study_channel_bearings", "southwest_ci_high",           "Upper end of its 95% range from resampling whole episodes",
-  "case_study_channel_bearings", "pct_hours_from_southwest",    "Share of all SO2 hours with wind from 195 to 255 degrees",
-  "case_study_pollution_roses",  "site_set",                    "Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors",
-  "case_study_pollution_roses",  "measure",                     "Ozone or NO2",
-  "case_study_pollution_roses",  "site_group",                  "Case-study group",
-  "case_study_pollution_roses",  "site_id",                     "AQS site ID: state-county-site",
-  "case_study_pollution_roses",  "local_site_name",             "Site name given by the reporting agency",
-  "case_study_pollution_roses",  "wind_sector",                 "30-degree sector the wind comes from (centre angle, 0 is north)",
-  "case_study_pollution_roses",  "in_channel_direction",        "TRUE when the land-cut channel lies in this sector from the site",
-  "case_study_pollution_roses",  "n_hours",                     "Ordinary hours with a wind direction (not calm) in the sector",
-  "case_study_pollution_roses",  "pct_of_hours",                "Share of the site's direction hours in the sector",
-  "case_study_pollution_roses",  "is_thin_sector",              "TRUE when the sector has fewer than 200 hours; left blank in figures",
-  "case_study_pollution_roses",  "mean_ppb",                    "Mean in the sector, ppb; NA when the sector has no hours",
-  "case_study_pollution_roses",  "typical_ppb",                 "Mean of the site's normal hour (same hour of day and month) over the sector's hours, ppb",
-  "case_study_pollution_roses",  "ratio_to_typical",            "mean_ppb over typical_ppb; above 1 means more than usual with wind from this sector",
-  "case_study_pollution_roses",  "difference_from_typical_ppb", "mean_ppb minus typical_ppb",
-  "case_study_so2_directions",   "site_set",                    "Main, Without Deer Park #2 after its move, or Without new wind sensors",
-  "case_study_so2_directions",   "site_group",                  "Case-study group: Houston Ship Channel or Houston other",
-  "case_study_so2_directions",   "site_id",                     "AQS site ID: state-county-site",
-  "case_study_so2_directions",   "local_site_name",             "Site name, shortened",
-  "case_study_so2_directions",   "period",                      "All hours, or Day (9 am to 6 pm, local standard time)",
-  "case_study_so2_directions",   "wind_sector",                 "30-degree sector the wind comes from (centre angle, 0 is north)",
-  "case_study_so2_directions",   "n_hours",                     "Ordinary SO2 hours with a wind direction in the sector and period",
-  "case_study_so2_directions",   "n_spike_hours",               "Hours at or above 5 ppb",
-  "case_study_so2_directions",   "spike_rate_per_1000",         "Spike hours per 1,000 hours in the sector",
-  "case_study_so2_directions",   "pct_of_spike_hours",          "Share of the site's spike hours in the sector",
-  "case_study_so2_directions",   "pct_of_hours",                "Share of the site's hours in the sector",
-  "case_study_so2_directions",   "in_channel_direction",        "TRUE when the land-cut channel lies in this sector from the site",
-  "case_study_ox_gap_by_wind",   "comparison",                  "Ship Channel minus Houston other, or Harvard Street minus Bayland Park",
-  "case_study_ox_gap_by_wind",   "site_set",                    "Main or a check: transition band, method change, Deer Park #2 after its move, without new wind sensors",
-  "case_study_ox_gap_by_wind",   "direction_type",              "Sector (12 of 30 degrees), Quadrant (4 of 90 degrees), or Channel or other",
-  "case_study_ox_gap_by_wind",   "direction",                   "Sector centre angle, quadrant name, or From the channel / Other, by the shared Houston wind",
-  "case_study_ox_gap_by_wind",   "season",                      "All year, or a meteorological season (winter is December to February)",
-  "case_study_ox_gap_by_wind",   "n_hours",                     "Paired hours with a shared wind direction",
-  "case_study_ox_gap_by_wind",   "n_days",                      "Days with at least one such hour",
-  "case_study_ox_gap_by_wind",   "ozone_gap_ppb",               "Mean daily ozone difference, ppb",
-  "case_study_ox_gap_by_wind",   "no2_gap_ppb",                 "Mean daily NO2 difference, ppb",
-  "case_study_ox_gap_by_wind",   "ox_gap_ppb",                  "Mean daily Ox (ozone + NO2) difference, ppb",
-  "case_study_ox_gap_by_wind",   "ox_ci_low",                   "Lower end of the 95% range from the 14-day block bootstrap; main set, Harvard check and Harvard rows only",
-  "case_study_ox_gap_by_wind",   "ox_ci_high",                  "Upper end of the 95% range from the 14-day block bootstrap; main set, Harvard check and Harvard rows only",
-  "case_study_ox_gap_by_wind",   "share_of_ozone_gap_closed",   "1 minus the Ox gap over the ozone gap; NA for the Harvard Street rows"
-)
-
-direction_dictionary <- document_tables(direction_records, direction_dictionary)
-
-replace_own_rows(direction_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
-
-rm(rose_hours, rose_sets, so2_direction_hours, so2_direction_sets, wind_ox_gaps, ox_wind_gaps, channel_sight_lines)
-
-
-
-# 7. VALIDATE AND SAVE ----
-# every headline 95% range redrawn with a 2nd seed, every headline finding under every check (fig 2C.12), one table of
-# headline numbers for the report, and a final observed / expected / passed table
+# 5. VALIDATE AND SAVE ----
+# every headline 95% range redrawn with a 2nd seed, every headline finding under every check, and a final
+# observed / expected / passed table
 set.seed(bootstrap_check_seed)
 
 seed_hour_gaps <- bind_rows(lapply(cycle_pollutants, \(pollutant_name) {
@@ -3868,63 +1741,10 @@ seed_plume <- tibble(
   check_high = plume_no2_check[2]
 )
 
-seed_calm <- calm_site_days %>%
-  filter(site_set == "Main", measure %in% cycle_pollutants) %>%
-  summarise(range = list(block_mean_range(difference_ppb)), .by = c(measure, site_id)) %>%
-  mutate(check_low = vapply(range, \(r) r[1], numeric(1))) %>%
-  mutate(check_high = vapply(range, \(r) r[2], numeric(1))) %>%
-  inner_join(
-    main_site_calm %>%
-      select(measure, site_id, local_site_name, estimate = calm_minus_windy_ppb, ci_low, ci_high),
-    by = c("measure", "site_id"),
-    relationship = "one-to-one"
-  ) %>%
-  mutate(finding_id = "R07", item = str_c(measure, ", ", short_site_name(local_site_name))) %>%
-  select(finding_id, item, estimate, ci_low, ci_high, check_low, check_high)
-
-# croquet's SW share and park place's channel-side share of spike hours (2C.10), in %, tested against half
-spike_share_check <- function(site_name, column) {
-  spikes <- filter(main_so2_spikes, short_name == site_name)
-  100 * episode_mean_range(as.numeric(spikes[[column]]), spikes$episode)
-}
-
-croquet_share_check <- spike_share_check("Croquet", "from_southwest")
-
-park_place_share_check <- spike_share_check("Park Place", "from_channel")
-
-seed_spike_shares <- tibble(
-  finding_id = c("R09", "R09"),
-  item = c("Croquet, share from the southwest", "Park Place, share from the channel side"),
-  estimate = c(so2_share("Croquet", "pct_spikes_from_southwest"), so2_share("Park Place", "pct_spikes_from_channel")),
-  ci_low = c(so2_share("Croquet", "southwest_ci_low"), so2_share("Park Place", "channel_ci_low")),
-  ci_high = c(so2_share("Croquet", "southwest_ci_high"), so2_share("Park Place", "channel_ci_high")),
-  check_low = c(croquet_share_check[1], park_place_share_check[1]),
-  check_high = c(croquet_share_check[2], park_place_share_check[2]),
-  threshold = 50
-)
-
-seed_channel_wind <- direction_day_gaps %>%
-  filter(
-    site_set %in% c("Main", "Without the transition band"), measure == "Ox", direction_type == "Channel or other",
-    direction == "From the channel", season == "All year"
-  ) %>%
-  summarise(range = list(block_mean_range(gap_ppb)), .by = site_set) %>%
-  mutate(check_low = vapply(range, \(r) r[1], numeric(1))) %>%
-  mutate(check_high = vapply(range, \(r) r[2], numeric(1))) %>%
-  inner_join(
-    channel_year %>%
-      select(site_set, estimate = `ox_gap_ppb_From the channel`, ci_low = `ox_ci_low_From the channel`, ci_high = `ox_ci_high_From the channel`),
-    by = "site_set",
-    relationship = "one-to-one"
-  ) %>%
-  mutate(finding_id = "R10", item = if_else(site_set == "Main", "Channel wind, with Harvard Street", "Channel wind, without Harvard Street")) %>%
-  select(finding_id, item, estimate, ci_low, ci_high, check_low, check_high)
-
-# a range keeps its verdict if it stays on the same side of its threshold (zero, or half for the spike shares)
-seed_check <- bind_rows(seed_hour_gaps, seed_ox_seasons, seed_plume, seed_calm, seed_spike_shares, seed_channel_wind) %>%
-  mutate(threshold = coalesce(threshold, 0)) %>%
-  mutate(main_verdict = case_when(ci_low > threshold ~ "Above", ci_high < threshold ~ "Below", .default = "Includes")) %>%
-  mutate(check_verdict = case_when(check_low > threshold ~ "Above", check_high < threshold ~ "Below", .default = "Includes")) %>%
+# a range keeps its verdict if it stays on the same side of zero
+seed_check <- bind_rows(seed_hour_gaps, seed_ox_seasons, seed_plume) %>%
+  mutate(main_verdict = case_when(ci_low > 0 ~ "Above", ci_high < 0 ~ "Below", .default = "Includes")) %>%
+  mutate(check_verdict = case_when(check_low > 0 ~ "Above", check_high < 0 ~ "Below", .default = "Includes")) %>%
   mutate(verdict_changes = main_verdict != check_verdict) %>%
   mutate(largest_shift = pmax(abs(check_low - ci_low), abs(check_high - ci_high))) %>%
   mutate(shift_share = largest_shift / (ci_high - ci_low))
@@ -3936,12 +1756,12 @@ seed_check %>%
 
 stopifnot(
   "Every redrawn range is complete" = !anyNA(seed_check$check_low) && !anyNA(seed_check$check_high),
-  "48 hour gaps, 2 Ox seasons, 1 plume, 12 calm comparisons, 2 spike shares and 2 channel-wind gaps" = nrow(seed_check) == 48 + 2 + 1 + 12 + 2 + 2
+  "48 hour gaps, 2 Ox seasons and 1 plume" = nrow(seed_check) == 48 + 2 + 1
 )
 
 # every headline finding under every check. a check that removes no hours a finding uses is left blank, it'd only
 # repeat the main result
-robustness_columns <- c(hourly_check_levels, sensor_check_level, "Second seed")
+robustness_columns <- c(hourly_check_levels, "Second seed")
 
 findings <- tribble(
   ~finding_id, ~figure, ~finding,
@@ -3950,28 +1770,7 @@ findings <- tribble(
   "R03",       "2C.3",  "Weekend NO2 falls least at the Ship Channel",
   "R04",       "2C.4",  "Ox closes at least half the ozone gap",
   "R05",       "2C.5",  "Croquet's SO2 spikes come by day",
-  "R06",       "2C.5",  "Deer Park #2 plumes carry extra NO2",
-  "R07",       "2C.8",  "Calm air: more NO2, less ozone, every site",
-  "R08",       "2C.9",  "NO2 runs highest in east wind",
-  "R09",       "2C.10",  "Croquet's SO2 spikes come from the southwest",
-  "R10",       "2C.11", "Ox gap wider in wind from the channel"
-)
-
-houston_no2_peak_sets <- pollution_roses %>%
-  filter(measure == "NO2", site_group != "Dallas-Fort Worth", !is_thin_sector) %>%
-  slice_max(ratio_to_typical, n = 1, by = c(site_set, site_id)) %>%
-  summarise(holds = all(wind_sector %in% east_sectors), .by = site_set)
-
-calm_site_sets <- calm_air %>%
-  filter(level == "Site", measure %in% cycle_pollutants) %>%
-  summarise(
-    holds = all(calm_minus_windy_ppb[measure == "NO2"] > 0) && all(calm_minus_windy_ppb[measure == "Ozone"] < 0),
-    .by = site_set
-  )
-
-croquet_southwest_sets <- bind_rows(
-  tibble(site_set = "Main", pct_from_southwest = so2_share("Croquet", "pct_spikes_from_southwest")),
-  mutate(check_croquet_shares, site_set = as.character(site_set))
+  "R06",       "2C.5",  "Deer Park #2 plumes carry extra NO2"
 )
 
 seed_holds <- seed_check %>%
@@ -3998,10 +1797,6 @@ robustness <- bind_rows(
     filter(short_name == "Croquet") %>%
     transmute(finding_id = "R05", site_set = as.character(site_set), holds = pct_spikes_daytime >= 90),
   tibble(finding_id = "R06", site_set = "Main", holds = all_no2$ci_low > 0),
-  transmute(calm_site_sets, finding_id = "R07", site_set = as.character(site_set), holds = holds),
-  transmute(houston_no2_peak_sets, finding_id = "R08", site_set = as.character(site_set), holds = holds),
-  transmute(croquet_southwest_sets, finding_id = "R09", site_set = site_set, holds = pct_from_southwest > 50),
-  transmute(channel_year, finding_id = "R10", site_set = as.character(site_set), holds = `ox_gap_ppb_From the channel` < ox_gap_ppb_Other),
   seed_holds
 ) %>%
   complete(finding_id = findings$finding_id, site_set = robustness_columns) %>%
@@ -4018,233 +1813,38 @@ robustness %>%
 
 n_failing <- sum(robustness$result == "Fails")
 
-n_tested <- sum(robustness$result != "Does not apply")
-
 stopifnot(
   "One row per finding and column" = nrow(robustness) == nrow(findings) * length(robustness_columns),
   "Every finding holds in the main set" = all(robustness$result[robustness$site_set == "Main"] == "Holds"),
   "Every finding holds under every check that applies" = n_failing == 0
 )
 
-# headline numbers for the report: one row per number the text quotes, with unit, 95% range if any,
-# and the record it comes from, so the report reads numbers instead of retyping them
-group_value <- function(table, group, column) {
-  table[[column]][table$site_group == group]
-}
-
-morning_no2_change <- function(group) {
-  100 * (morning_no2_ratio(group) - 1)
-}
-
-calm_effect_range <- function(measure_name, column) {
-  main_group_calm[[column]][main_group_calm$measure == measure_name]
-}
-
-houston_no2_peak_rows <- no2_peaks %>%
-  filter(site_group != "Dallas-Fort Worth") %>%
-  mutate(subject = short_site_name(local_site_name))
-
-headline_rows <- list(
-  tibble(
-    figure = "2C.1", finding = "Hours in which every group reports together", subject = "All groups",
-    value = main_coverage_floor, unit = "% of hours", ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_hourly_inventory"
-  ),
-  tibble(
-    figure = "2C.2", finding = "Widest Ship Channel minus Houston other NO2 gap, by hour", subject = sprintf("%02d:00", widest_no2_gap$hour_local),
-    value = widest_no2_gap$gap_ppb, unit = "ppb", ci_low = widest_no2_gap$ci_low, ci_high = widest_no2_gap$ci_high,
-    source_table = "case_study_hourly_gaps"
-  ),
-  tibble(
-    figure = "2C.2", finding = "Widest Ship Channel minus Houston other ozone gap, by hour", subject = sprintf("%02d:00", widest_ozone_gap$hour_local),
-    value = widest_ozone_gap$gap_ppb, unit = "ppb", ci_low = widest_ozone_gap$ci_low, ci_high = widest_ozone_gap$ci_high,
-    source_table = "case_study_hourly_gaps"
-  ),
-  tibble(
-    figure = "2C.3", finding = "Weekend against weekday NO2, 6 to 8 am, April to October", subject = names(site_group_colours),
-    value = vapply(names(site_group_colours), morning_no2_change, numeric(1)), unit = "%", ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_hourly_cycle_checks"
-  ),
-  tibble(
-    figure = "2C.4", finding = "Ship Channel minus Houston other ozone, over the year", subject = "Main",
-    value = ox_season("All year")$ozone_gap_ppb, unit = "ppb", ci_low = ox_season("All year")$ozone_ci_low,
-    ci_high = ox_season("All year")$ozone_ci_high, source_table = "case_study_ox_checks"
-  ),
-  tibble(
-    figure = "2C.4", finding = "Share of the ozone gap that Ox closes, over the year", subject = c("Main", "Without Harvard Street"),
-    value = 100 * c(ox_season("All year")$share_of_ozone_gap_closed, transition_year$share_of_ozone_gap_closed), unit = "%",
-    ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_ox_checks"
-  ),
-  tibble(
-    figure = "2C.4", finding = "Share of the ozone gap that Ox closes, winter", subject = "Main",
-    value = 100 * ox_season("Winter")$share_of_ozone_gap_closed, unit = "%", ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_ox_checks"
-  ),
-  tibble(
-    figure = "2C.5", finding = "Croquet SO2 spike hours from 9 am to 6 pm", subject = "Croquet",
-    value = croquet_spikes$pct_spikes_daytime, unit = "% of spike hours", ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_so2_spike_sites"
-  ),
-  tibble(
-    figure = "2C.5", finding = "Croquet summer spike rate over the next highest season", subject = "Croquet",
-    value = croquet_summer_ratio, unit = "times", ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_so2_spike_profiles"
-  ),
-  tibble(
-    figure = "2C.5", finding = "Extra NO2 in Deer Park #2 SO2 spike hours", subject = "Deer Park #2",
-    value = all_no2$mean_difference_ppb, unit = "ppb", ci_low = all_no2$ci_low, ci_high = all_no2$ci_high,
-    source_table = "case_study_so2_plume_test"
-  ),
-  tibble(
-    figure = "2C.6", finding = "Share of hours that are calm", subject = as.character(calm_group_shares$site_group),
-    value = calm_group_shares$pct_calm, unit = "% of wind hours", ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_wind_sites"
-  ),
-  tibble(
-    figure = "2C.8", finding = "Calm minus windy hours at the same hour and month", subject = c("NO2, every site", "Ozone, every site"),
-    value = c(min(no2_site_effects$calm_minus_windy_ppb), max(ozone_site_effects$calm_minus_windy_ppb)), unit = "ppb, smallest site",
-    ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_calm_air"
-  ),
-  tibble(
-    figure = "2C.8", finding = "Share of the ozone lost in calm air that shows up as NO2", subject = "Lowest group",
-    value = 100 * ox_offset_low, unit = "%", ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_calm_air"
-  ),
-  tibble(
-    figure = "2C.9", finding = "NO2 in the wind direction with the most, against usual", subject = houston_no2_peak_rows$subject,
-    value = houston_no2_peak_rows$ratio_to_typical, unit = "times usual", ci_low = NA_real_, ci_high = NA_real_,
-    source_table = "case_study_pollution_roses"
-  ),
-  tibble(
-    figure = "2C.10", finding = c("Croquet SO2 spike hours from the southwest", "Park Place SO2 spike hours from the channel side"),
-    subject = c("Croquet", "Park Place"),
-    value = c(so2_share("Croquet", "pct_spikes_from_southwest"), so2_share("Park Place", "pct_spikes_from_channel")),
-    unit = "% of spike hours",
-    ci_low = c(so2_share("Croquet", "southwest_ci_low"), so2_share("Park Place", "channel_ci_low")),
-    ci_high = c(so2_share("Croquet", "southwest_ci_high"), so2_share("Park Place", "channel_ci_high")),
-    source_table = "case_study_channel_bearings"
-  ),
-  tibble(
-    figure = "2C.10", finding = c("Croquet hours with wind from the southwest", "Park Place hours with wind from the channel side"),
-    subject = c("Croquet", "Park Place"),
-    value = c(so2_share("Croquet", "pct_hours_from_southwest"), so2_share("Park Place", "pct_hours_from_channel")),
-    unit = "% of hours", ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_channel_bearings"
-  ),
-  tibble(
-    figure = "2C.11", finding = "Ship Channel minus Houston other Ox, by wind",
-    subject = c("Channel wind, without Harvard Street", "Other wind, without Harvard Street"),
-    value = c(channel_gap("Without the transition band", "ox_gap_ppb_From the channel"), channel_gap("Without the transition band", "ox_gap_ppb_Other")),
-    unit = "ppb",
-    ci_low = c(channel_gap("Without the transition band", "ox_ci_low_From the channel"), channel_gap("Without the transition band", "ox_ci_low_Other")),
-    ci_high = c(channel_gap("Without the transition band", "ox_ci_high_From the channel"), channel_gap("Without the transition band", "ox_ci_high_Other")),
-    source_table = "case_study_ox_gap_by_wind"
-  ),
-  tibble(
-    figure = "2C.12", finding = "Headline findings that hold under every check that applies", subject = "All findings",
-    value = nrow(findings) - n_distinct(robustness$finding_id[robustness$result == "Fails"]), unit = str_c("of ", nrow(findings)),
-    ci_low = NA_real_, ci_high = NA_real_, source_table = "case_study_hourly_robustness"
-  )
-)
-
-hourly_headlines <- bind_rows(headline_rows) %>%
-  mutate(headline_id = sprintf("H%02d", row_number())) %>%
-  mutate(across(c(value, ci_low, ci_high), \(x) round(x, 2))) %>%
-  select(headline_id, figure, finding, subject, value, unit, ci_low, ci_high, source_table)
-
-print(hourly_headlines, n = Inf, width = Inf)
-
-stopifnot(
-  "Every headline has a value" = !anyNA(hourly_headlines$value),
-  "Every headline range holds its value" =
-    all(is.na(hourly_headlines$ci_low) | (hourly_headlines$ci_low <= hourly_headlines$value & hourly_headlines$value <= hourly_headlines$ci_high))
-)
-
-robustness_labels <- c(
-  "Main" = "Main",
-  "Without the transition band" = "No Harvard\nStreet",
-  "Without hours after the method change" = "No method\nchange",
-  "Without Deer Park #2 after its move" = "No Deer\nPark move",
-  "Without new wind sensors" = "No new wind\nsensors",
-  "Second seed" = "Second\nseed"
-)
-
-result_fills <- c("Holds" = chart_fills[["accent"]], "Fails" = site_group_colours[["Houston Ship Channel"]], "Does not apply" = chart_fills[["band"]])
-
-result_text <- c("Holds" = "Holds", "Fails" = "Fails", "Does not apply" = "")
-
-robustness_plot <- robustness %>%
-  mutate(row_label = factor(pretty_text(str_c(figure, "  ", finding)), levels = rev(pretty_text(str_c(findings$figure, "  ", findings$finding))))) %>%
-  mutate(column_label = factor(robustness_labels[as.character(site_set)], levels = robustness_labels)) %>%
-  mutate(cell_text = result_text[result]) %>%
-  mutate(text_colour = if_else(result == "Does not apply", chart_ink[["muted"]], "white"))
-
-robustness_panel <- ggplot(robustness_plot, aes(column_label, row_label, fill = result)) +
-  geom_tile(colour = "white", linewidth = 0.8) +
-  geom_text(aes(label = cell_text, colour = text_colour), family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 1) / .pt) +
-  scale_fill_manual(values = result_fills, guide = "none") +
-  scale_colour_identity() +
-  scale_x_discrete(position = "top") +
-  labs(title = "Findings and checks", subtitle = "Does each finding survive each check?", x = NULL, y = NULL) +
-  theme_paper() +
-  theme(
-    panel.grid.major = element_blank(),
-    axis.text.x.top = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.2, lineheight = 0.95),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.6, hjust = 0)
-  )
-
-robustness_figure <- tagged_figure(
-  list(robustness_panel),
-  tribble(
-    ~mark,    ~colour,                          ~label,
-    "square", result_fills[["Holds"]],          "Holds",
-    "square", result_fills[["Fails"]],          "Fails",
-    "square", result_fills[["Does not apply"]], "Check changes nothing"
-  ),
-  source_note = sprintf(
-    str_c(
-      "Checks: without Harvard Street, the nearest Houston other site; without its NO2 after the April 2024 method change; without ",
-      "Deer Park #2 after its May 2025 move; without hours on new wind sensors. Second seed: %d ranges redrawn with seed %s."
-    ),
-    n_distinct(seed_check$item), bootstrap_check_seed
-  ),
-  ncol = 1
-)
-
-save_figure(robustness_figure, "2c.12_checks.png", 4.7)
-
-hourly_rows_listed <- input_check$rows[match(hourly_files, input_check$file)]
-
 duplicate_monitor_hours <- sum(duplicated(hourly_case_study[c("site_id", "pollutant", "datetime_utc")]))
 
-houston_group_mismatches <- sum(as.character(houston_group_check$site_group) != houston_group_check$group_from_1c)
+houston_group_mismatches <- sum(as.character(houston_group_check$site_group) != houston_group_check$group_from_1b)
 
 main_ranges <- bind_rows(
   transmute(main_gaps, estimate = gap_ppb, ci_low, ci_high),
   transmute(filter(ox_season_gaps, site_set == "Main"), estimate = gap_ppb, ci_low, ci_high),
-  transmute(plume_test, estimate = mean_difference_ppb, ci_low, ci_high),
-  transmute(filter(calm_air, site_set == "Main"), estimate = calm_minus_windy_ppb, ci_low, ci_high),
-  transmute(filter(ox_by_wind, !is.na(ox_ci_low)), estimate = ox_gap_ppb, ci_low = ox_ci_low, ci_high = ox_ci_high),
-  transmute(so2_direction_shares, estimate = pct_spikes_from_channel, ci_low = channel_ci_low, ci_high = channel_ci_high),
-  transmute(so2_direction_shares, estimate = pct_spikes_from_southwest, ci_low = southwest_ci_low, ci_high = southwest_ci_high)
+  transmute(plume_test, estimate = mean_difference_ppb, ci_low, ci_high)
 )
 
 ranges_missing_estimate <- sum(main_ranges$estimate < main_ranges$ci_low - 1e-9 | main_ranges$estimate > main_ranges$ci_high + 1e-9)
 
 figure_paths <- here("figures", "phase2", c(
-  "2c.01_coverage.png", "2c.02_daily_cycles.png", "2c.03_season_weekend.png", "2c.04_ox.png", "2c.05_so2_spikes.png",
-  "2c.06_wind_roses.png", "2c.07_wind_seasons.png", "2c.08_calm_air.png", "2c.09_no2_roses.png", "2c.10_so2_roses.png",
-  "2c.11_ox_by_wind.png", "2c.12_checks.png", "2c.13_wind_speed.png"
+  "2c.01_coverage.png", "2c.02_daily_cycles.png", "2c.03_season_weekend.png", "2c.04_ox.png", "2c.05_so2_spikes.png"
 ))
 
 final_records <- list(
   case_study_hourly_seed_check = seed_check %>%
     inner_join(select(findings, finding_id, figure), by = "finding_id", relationship = "many-to-one") %>%
-    select(finding_id, figure, item, threshold, estimate, ci_low, ci_high, check_low, check_high, main_verdict, check_verdict, verdict_changes, shift_share) %>%
+    select(finding_id, figure, item, estimate, ci_low, ci_high, check_low, check_high, main_verdict, check_verdict, verdict_changes, shift_share) %>%
     mutate(across(c(estimate, ci_low, ci_high, check_low, check_high), \(x) round(x, 3))) %>%
     mutate(shift_share = round(shift_share, 3)),
-  case_study_hourly_robustness = mutate(robustness, site_set = as.character(site_set)),
-  case_study_hourly_headlines = hourly_headlines
+  case_study_hourly_robustness = mutate(robustness, site_set = as.character(site_set))
 )
 
-earlier_records <- c(inventory_records, cycle_records, ox_records, so2_records, wind_records, direction_records, final_records)
+earlier_records <- c(inventory_records, cycle_records, ox_records, so2_records, final_records)
 
 save_records(final_records, records_dir)
 
@@ -4254,22 +1854,17 @@ documented_tables <- read_csv(data_dictionary_path, col_types = cols(.default = 
 
 record_paths <- file.path(records_dir, str_c(names(earlier_records), ".csv"))
 
-headline_sources_missing <- sum(!hourly_headlines$source_table %in% names(earlier_records))
-
 count_checks <- tribble(
   ~check,                                                            ~observed,                                   ~expected,
-  "Pollutant-hours in hourly_case_study.rds against the manifest",   nrow(hourly_case_study),                     hourly_rows_listed[1],
-  "Site-hours in hourly_weather.rds against the manifest",           nrow(hourly_weather),                        hourly_rows_listed[2],
+  "Pollutant-hours in hourly_case_study.rds against the manifest",   nrow(hourly_case_study),                     input_check$rows,
   "Duplicate monitor-hours",                                         duplicate_monitor_hours,                     0,
-  "Houston sites whose group differs from 1c",                       houston_group_mismatches,                    0,
+  "Houston sites whose group differs from 1b",                       houston_group_mismatches,                    0,
   "Ordinary hours (valid day, no Uri, Beryl or wildfire flag)",      funnel_totals$ordinary_hours,                649365,
-  "Ordinary hours with a usable wind direction",                     funnel_totals$with_wind_direction,           559229,
   "Main-set hours with every group reporting, lowest share under 95%", sum(main_same_hour$pct_every_group < 95),  0,
   "Main 95% ranges that leave out their own estimate",               ranges_missing_estimate,                     0,
   "Second-seed ranges whose verdict changes",                        sum(seed_check$verdict_changes),             0,
   "Second-seed ranges whose ends move over 10% of their width",      sum(seed_check$shift_share > bootstrap_seed_tolerance), 0,
   "Finding and check pairs that fail",                               n_failing,                                   0,
-  "Headlines whose source table is not saved",                       headline_sources_missing,                    0,
   "2c figures on disk",                                              sum(file.exists(figure_paths)),              length(figure_paths),
   "Saved 2c tables without data dictionary rows (this table aside)", sum(!names(earlier_records) %in% c(documented_tables, names(final_records))), 0,
   "Saved 2c tables at or over the GitHub limit",                     sum(file.size(record_paths) / 2^20 >= github_limit_mib), 0
@@ -4281,8 +1876,7 @@ text_checks <- tribble(
   ~check,                                                      ~observed,                                           ~expected,
   "Monitors and sites",                                        str_c(nrow(monitors), " monitors, ", n_distinct(monitors$site_id), " sites"), "16 monitors, 9 sites",
   "Main monitors per group: ozone, NO2, SO2",                  str_flatten(main_monitor_counts, collapse = "/"),    "2/2/2/2/2/2/3/1",
-  "Houston other site in the transition band",                 str_flatten(transition_sites, collapse = ", "),       "48-201-0417",
-  "Sites that sit out a check for lack of data",                str_flatten(unique(sparse_sites$site_id), collapse = ", "), "48-201-0055"
+  "Houston other site in the transition band",                 str_flatten(transition_sites, collapse = ", "),       "48-201-0417"
 )
 
 case_study_hourly_validation <- bind_rows(count_checks, text_checks) %>%
@@ -4304,31 +1898,21 @@ final_dictionary <- tribble(
   "case_study_hourly_seed_check", "finding_id",      "Finding the range supports, as in case_study_hourly_robustness",
   "case_study_hourly_seed_check", "figure",          "Figure that shows the finding",
   "case_study_hourly_seed_check", "item",            "The range: an hour of day, season, site or comparison",
-  "case_study_hourly_seed_check", "threshold",       "Value the range is judged against: 0, or 50 for the spike shares (in percent)",
-  "case_study_hourly_seed_check", "estimate",        "The main estimate (ppb, or percent for the spike shares)",
+  "case_study_hourly_seed_check", "estimate",        "The main estimate in ppb",
   "case_study_hourly_seed_check", "ci_low",          "Lower end of the main 95% range (seed 2026)",
   "case_study_hourly_seed_check", "ci_high",         "Upper end of the main 95% range (seed 2026)",
   "case_study_hourly_seed_check", "check_low",       "Lower end of the same range redrawn with seed 2027",
   "case_study_hourly_seed_check", "check_high",      "Upper end of the same range redrawn with seed 2027",
-  "case_study_hourly_seed_check", "main_verdict",    "Above, Below or Includes the threshold, main range",
-  "case_study_hourly_seed_check", "check_verdict",   "Above, Below or Includes the threshold, redrawn range",
-  "case_study_hourly_seed_check", "verdict_changes", "TRUE when the redrawn range lands on a different side of the threshold",
+  "case_study_hourly_seed_check", "main_verdict",    "Above, Below or Includes zero, main range",
+  "case_study_hourly_seed_check", "check_verdict",   "Above, Below or Includes zero, redrawn range",
+  "case_study_hourly_seed_check", "verdict_changes", "TRUE when the redrawn range lands on a different side of zero",
   "case_study_hourly_seed_check", "shift_share",     "Largest move of either end as a share of the main range's width",
-  "case_study_hourly_robustness", "finding_id",      "R01 to R10, one per headline finding",
+  "case_study_hourly_robustness", "finding_id",      "R01 to R06, one per headline finding",
   "case_study_hourly_robustness", "figure",          "Figure that shows the finding",
   "case_study_hourly_robustness", "finding",         "The finding in plain words",
-  "case_study_hourly_robustness", "site_set",        "Main, one of the four data checks, or Second seed",
+  "case_study_hourly_robustness", "site_set",        "Main, one of the three data checks, or Second seed",
   "case_study_hourly_robustness", "result",          "Holds, Fails, or Does not apply (the check removes no hours the finding uses)",
-  "case_study_hourly_headlines",  "headline_id",     "H01 onward, in figure order",
-  "case_study_hourly_headlines",  "figure",          "Figure that shows the number",
-  "case_study_hourly_headlines",  "finding",         "What the number measures, in plain words",
-  "case_study_hourly_headlines",  "subject",         "Group, site, hour or set the number belongs to",
-  "case_study_hourly_headlines",  "value",           "The number, rounded to 2 decimals",
-  "case_study_hourly_headlines",  "unit",            "Unit of value",
-  "case_study_hourly_headlines",  "ci_low",          "Lower end of the 95% range where the record gives one; NA otherwise",
-  "case_study_hourly_headlines",  "ci_high",         "Upper end of the 95% range where the record gives one; NA otherwise",
-  "case_study_hourly_headlines",  "source_table",    "CSV record in data/processed/phase2 the number comes from",
-  "case_study_hourly_validation", "check",           "What 2c section 7 checks: inputs, hour rules, 95% ranges, findings or saved files",
+  "case_study_hourly_validation", "check",           "What 2c section 5 checks: inputs, hour rules, 95% ranges, findings or saved files",
   "case_study_hourly_validation", "observed",        "Value found in this run",
   "case_study_hourly_validation", "expected",        "Value the check requires",
   "case_study_hourly_validation", "passed",          "TRUE when observed equals expected; the script stops otherwise"
@@ -4338,4 +1922,4 @@ final_dictionary <- document_tables(c(final_records, validation_records), final_
 
 replace_own_rows(final_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
 
-rm(paired_gaps, direction_day_gaps)
+rm(paired_gaps)

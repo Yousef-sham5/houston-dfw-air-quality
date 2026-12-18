@@ -1,0 +1,8 @@
+check,observed,expected,passed
+Inputs whose MD5 matches the manifest,1,1,TRUE
+Site-windows whose design value matches EPA's,61,61,TRUE
+Design value misses that change whether a site is above the standard,0,0,TRUE
+Saved Phase 3 tables without data dictionary rows (this section aside),0,0,TRUE
+Saved Phase 3 tables at or over the GitHub limit,0,0,TRUE
+"Case-study ozone sites: Ship Channel, Houston other, DFW",6/10/6,6/10/6,TRUE
+"Houston Aldine 2023-2025 design value: ours and EPA's, ppm",0.082/0.082,0.082/0.082,TRUE

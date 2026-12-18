@@ -1,0 +1,6 @@
+pollutant,rows_first_year,rows_last_year,sites_first_year,sites_last_year,pct_change_rows,pct_change_sites,n_sites_ever,n_five_year_sites,pct_five_year
+PM2.5,326440,403384,999,1038,23.6,3.9,1153,769,66.7
+Ozone,385054,371275,1244,1206,-3.6,-3.1,1332,964,72.4
+NO2,155608,148199,466,436,-4.8,-6.4,513,312,60.8
+SO2,151733,124532,454,372,-17.9,-18.1,478,301,63
+CO,84426,69405,265,219,-17.8,-17.4,284,135,47.5

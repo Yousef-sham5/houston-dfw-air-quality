@@ -412,7 +412,7 @@ hourly %>%
 hourly <- hourly %>%
   mutate(datetime_local = ymd_hm(str_c(date_local, " ", time_local), tz = standard_time_zone))
 
-# UTC timestamp kept for joining with stuff recorded in UTC, like weather
+# UTC timestamp kept for joining with stuff recorded in UTC
 hourly <- hourly %>%
   mutate(datetime_utc = ymd_hm(str_c(date_gmt, " ", time_gmt), tz = "UTC"))
 
@@ -1115,7 +1115,7 @@ hourly_dictionary <- tribble(
   "hourly_cleaning_log",    "step",                    "Import or cleaning step",
   "hourly_cleaning_log",    "rows",                    "Rows remaining after the step",
   "hourly_cleaning_log",    "rows_removed",            "Rows removed by the step",
-  "hourly_validation",      "check",                   "Validation check run at the end of 1d_hourly_import_clean.R",
+  "hourly_validation",      "check",                   "Validation check run at the end of 1c_hourly_import_clean.R",
   "hourly_validation",      "observed",                "Value found in the hourly data, as text",
   "hourly_validation",      "expected",                "Value the check requires, as text",
   "hourly_validation",      "passed",                  "TRUE when observed equals expected",
@@ -1149,7 +1149,7 @@ hourly_dictionary <- tribble(
 
 hourly_dictionary <- document_tables(saved_hourly_tables, hourly_dictionary)
 
-# 1a and 1e add their own rows to these shared files, only the hourly rows get replaced here
+# 1a adds its own rows to these shared files, only the hourly rows get replaced here
 replace_own_rows(hourly_dictionary, data_dictionary_path, key = "table", col_types = cols(.default = col_character()))
 
 # size + checksum of the checkpoint, GitHub won't take files over 100 MiB
