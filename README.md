@@ -42,9 +42,14 @@ Design values use every day at the 22 case-study ozone sites.
 
 ## Conclusions
 
-- **H1, more NO₂ near the channel: supported.** Higher in every year, on the same days and at all 24 hours, under every check.
-- **H2, less ozone because fresh NO uses it up: supported in part.** Ox closes 52% of the ozone gap, or 99% without Harvard Street.
-- **H3, SO₂ from short local plumes: supported.** One-hour spikes over a background below the detection limit.
+Hypotheses:
+
+- **More NO₂ near the channel: supported.** Higher in every year, on the same days and at all 24 hours, under every check.
+- **Less ozone because fresh NO uses it up: supported in part.** Ox closes 52% of the ozone gap, or 99% without Harvard Street.
+- **SO₂ from short local plumes: supported.** One-hour spikes over a background below the detection limit.
+
+Ozone standard:
+
 - **Every case-study ozone site misses the standard:** all 22, the lower-ozone Ship Channel sites included, are above 0.070 ppm for 2023–2025.
 
 ## Engineering angle
