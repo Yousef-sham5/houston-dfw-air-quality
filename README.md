@@ -29,7 +29,7 @@ Groups are compared on the same day or hour, with 95% block-bootstrap ranges, an
 
 - **NO₂:** the Ship Channel is 1.15 ppb above Houston other (0.81 to 1.41) in every year, at all 24 hours and under every check, consistent with nearby NOx sources.
 - **Ozone:** the Ship Channel is 0.97 ppb below Houston other, and Houston is 4.0 ppb below Dallas–Fort Worth. SO₂ and PM2.5 show no useful gap.
-- **Why ozone is lower (Ox):** adding NO₂ back to ozone closes 52% of the Ship Channel's ozone gap, or 99% without Harvard Street (the Houston other site nearest the channel), consistent with fresh NO using up ozone.
+- **Why ozone is lower (Ox):** adding NO₂ back to ozone closes 52% of the Ship Channel's ozone gap, or 99% without Harvard Street (the hourly Houston other site nearest the channel), consistent with fresh NO using up ozone.
 - **SO₂ spikes (an hour at 5 ppb or more):** spikes last about an hour and rarely hit two sites at once, consistent with local plumes. Croquet's come by day.
 - **Checks:** all six main hourly findings hold under every check that applies and with a second random seed (`case_study_hourly_robustness.csv`).
 
@@ -37,15 +37,15 @@ Groups are compared on the same day or hour, with 95% block-bootstrap ranges, an
 
 Design values use every day at the 22 case-study ozone sites.
 
-- **Ozone design values:** Houston Aldine's 2023–2025 value is (0.078 + 0.097 + 0.073) / 3, truncated to 0.082 ppm, matching EPA's file. All 22 case-study ozone sites are above the 0.070 ppm standard, and the method matches EPA at 61 of 66 site-windows (each miss 0.001 ppm low).
-- **Checks:** all 7 validation checks pass.
+- **Ozone design values:** Houston Aldine's 2023–2025 value is (0.078 + 0.097 + 0.073) / 3, truncated to 0.082 ppm, matching EPA's file. All 22 case-study ozone sites are above the 0.070 ppm standard, and the method matches EPA at 61 of 66 site-windows (each miss 0.001 ppm low). Adding back the 11 short high-ozone days that cleaning drops matches all 66.
+- **Checks:** all 8 validation checks pass.
 
 ## Conclusions
 
 - **H1, more NO₂ near the channel: supported.** Higher in every year, on the same days and at all 24 hours, under every check.
 - **H2, less ozone because fresh NO uses it up: supported in part.** Ox closes 52% of the ozone gap, or 99% without Harvard Street.
 - **H3, SO₂ from short local plumes: supported.** One-hour spikes over a background below the detection limit.
-- **Lower ozone near the channel does not mean cleaner air:** every case-study ozone site, including the Ship Channel sites, is above the 0.070 ppm standard for 2023–2025.
+- **Every case-study ozone site misses the standard:** all 22, the lower-ozone Ship Channel sites included, are above 0.070 ppm for 2023–2025.
 
 ## Engineering angle
 
@@ -53,7 +53,7 @@ Gas readings are converted to µg/m³ with the ideal gas law (RT/P = 24.465 L/mo
 
 ## Tech stack
 
-R (`dplyr`, `tidyr`, `readr`, `readxl`, `lubridate`, `ggplot2`, `patchwork`), Git and GitHub.
+R: `dplyr`, `tidyr`, `readr`, `readxl`, `stringr`, `lubridate`, `janitor`, `purrr` and `jsonlite` for data; `ggplot2`, `patchwork`, `scales`, `ragg` and `systemfonts` for figures; `here`, `lobstr` and `renv` for project setup. Git and GitHub.
 
 ## Reproduce
 

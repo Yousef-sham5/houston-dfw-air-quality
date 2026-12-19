@@ -1,4 +1,4 @@
-# Logs rows remaining and rows removed ----
+# CLEANING LOG ----
 log_step <- function(log, step, data) {
   log %>%
     add_row(
@@ -81,7 +81,7 @@ add_calendar_columns <- function(data) {
 
 # NAAQS STANDARDS (2b AND 3) ----
 # primary standards in their own units and forms. 2b screens with these levels, rounding and ranks, 3 checks its ozone level.
-# each site-year is screened on its own, which isn't an EPA design value (those average 3 yrs). values get
+# each site-year is screened on its own, EPA design values average 3 yrs (see 3_design_values.R). values get
 # rounded per the standard before comparing: ozone truncated to 3 decimals (Appendix U 3(e)), PM2.5 to 0.1
 # and 1 (Appendix N 4.3), NO2 and SO2 to whole ppb (Appendices S 4.2(c) and T 4.1(c)) and CO to whole ppm (50.8(d)),
 # halves rounded up
@@ -538,28 +538,26 @@ replace_own_rows <- function(new_rows, path, key, col_types) {
 
 
 # CHART COLOURS, FONTS AND SIZES ----
-# base values for the figure helpers below. each figure script sets its own fonts + colours in its FIGURE STYLE
-# section before drawing. text uses the ink colours, data colours are for the marks
+# one style for every figure (1b, 2b and 2c). text uses the ink colours, the fills + group colours are for the marks
 chart_ink <- c(
-  primary   = "#0b0b0b",
-  secondary = "#52514e",
-  muted     = "#898781",
-  grid      = "#ecebe6",
-  axis      = "#c3c2b7"
+  primary   = "#000000",
+  secondary = "#333333",
+  muted     = "#666666",
+  grid      = "#EBEBEB",
+  axis      = "#999999"
 )
 
-# national figures: one accent for the series the panel is about, grey for the rest, light band for a
-# highlighted period. case-study figures use site_group_colours instead
+# accent for panel letters and single-series marks, grey for the rest, light band for a shaded range
 chart_fills <- c(
-  accent = "#0e7c86",
-  other  = "#b9b8b1",
-  band   = "#f4f3ef"
+  accent = "#1D5D9B",
+  other  = "#B5B5B5",
+  band   = "#F2F2F2"
 )
 
 site_group_colours <- c(
-  "Houston Ship Channel" = "#eb6834",
-  "Houston other"        = "#2a78d6",
-  "Dallas-Fort Worth"    = "#1baf7a"
+  "Houston Ship Channel" = "#D55E00",
+  "Houston other"        = "#0072B2",
+  "Dallas-Fort Worth"    = "#009E73"
 )
 
 # one marker shape per group in every figure so groups read without colour too: circle, square, triangle.
@@ -569,21 +567,12 @@ site_group_shapes <- c("Houston Ship Channel" = 16, "Houston other" = 15, "Dalla
 
 site_group_open_shapes <- c("Houston Ship Channel" = 1, "Houston other" = 0, "Dallas-Fort Worth" = 2)
 
-chart_fonts <- c(
-  title = "Arial",
-  text  = "Arial",
-  mono  = "Arial"
-)
+chart_font <- "Arial"
 
 chart_sizes <- c(
-  kicker      = 7,
-  title       = 18,
-  subtitle    = 9,
-  key         = 7.5,
-  panel_title = 10.5,
-  axis        = 6.8,
-  label       = 7,
-  footer      = 6.6
+  key   = 7,
+  axis  = 6.8,
+  label = 6.5
 )
 
 # end-of-line marker: dot with a white ring + its value next to it, shape takes the group's marker. needs ggplot2 loaded
@@ -593,7 +582,7 @@ chart_end_label <- function(data, x, y, label, colour = chart_fills[["accent"]],
     geom_point(data = data, mapping = aes(.data[[x]], .data[[y]]), inherit.aes = FALSE, size = 1.2, colour = colour, shape = shape),
     geom_text(
       data = data, mapping = aes(.data[[x]], .data[[y]], label = .data[[label]]), inherit.aes = FALSE,
-      family = chart_fonts[["mono"]], size = chart_sizes[["label"]] / .pt, colour = colour, hjust = hjust, vjust = vjust
+      family = chart_font, size = chart_sizes[["label"]] / .pt, colour = colour, hjust = hjust, vjust = vjust
     )
   )
 }
@@ -631,15 +620,14 @@ geom_box_whisker <- function(horizontal = FALSE, width = 0.55, linewidth = 0.35,
 
 # JOURNAL FIGURE STYLE ----
 # journal-style figures: boxed panels tagged a, b etc, a key and a short source line under the
-# panels, no caption. scripts using these set chart_fonts
-# and the colour palettes above first. needs ggplot2, patchwork and stringr loaded by the calling script
+# panels, no caption. needs ggplot2, patchwork and stringr loaded by the calling script
 
 caption_width_points <- 448
 
 panel_label <- function(panel_number, panel_name) sprintf("(%s) %s", letters[panel_number], panel_name)
 
 theme_paper <- function() {
-  theme_bw(base_size = 8, base_family = chart_fonts[["text"]]) +
+  theme_bw(base_size = 8, base_family = chart_font) +
     theme(
       text = element_text(colour = chart_ink[["primary"]]),
       plot.background = element_rect(fill = "white", colour = NA),
@@ -722,7 +710,7 @@ figure_key <- function(key) {
       stopifnot("Every key mark is a known kind" = !is.null(mark))
       label <- grid::textGrob(
         items$label[i], x = item_x + grid::unit(16, "pt"), y = y, just = c("left", "centre"),
-        gp = grid::gpar(fontfamily = chart_fonts[["text"]], fontsize = chart_sizes[["key"]], col = chart_ink[["primary"]])
+        gp = grid::gpar(fontfamily = chart_font, fontsize = chart_sizes[["key"]], col = chart_ink[["primary"]])
       )
       parts <- c(parts, mark, list(label))
       item_x <- item_x + grid::unit(16, "pt") + grid::grobWidth(label) + grid::unit(16, "pt")
@@ -781,7 +769,7 @@ edge_text <- function(label, x, y, hjust = 0.5, vjust = 0.5, size = chart_sizes[
       hjust = if (!at_edge_x) hjust else if (x == "left") 0 else 1,
       vjust = if (!at_edge_y) vjust else if (y == "bottom") 0 else 1,
       gp = grid::gpar(
-        fontfamily = chart_fonts[["text"]], fontsize = size, col = colour, fontface = fontface, lineheight = lineheight
+        fontfamily = chart_font, fontsize = size, col = colour, fontface = fontface, lineheight = lineheight
       )
     )
     corners <- list(
@@ -805,7 +793,7 @@ source_points <- 6.5
 source_line_points <- 7.8
 
 source_row <- function(note) {
-  text_width <- \(x) systemfonts::string_width(x, family = chart_fonts[["text"]], size = source_points, res = 72)
+  text_width <- \(x) systemfonts::string_width(x, family = chart_font, size = source_points, res = 72)
   lines <- character(0)
   current <- ""
   for (word in str_split_1(pretty_text(note), " ")) {
@@ -822,7 +810,7 @@ source_row <- function(note) {
   row <- wrap_elements(full = grid::textGrob(
     str_c(lines, collapse = "\n"), x = grid::unit(0, "pt"), y = grid::unit(1, "npc"), just = c("left", "top"),
     gp = grid::gpar(
-      fontfamily = chart_fonts[["text"]], fontsize = source_points, col = chart_ink[["secondary"]],
+      fontfamily = chart_font, fontsize = source_points, col = chart_ink[["secondary"]],
       lineheight = source_line_points / (1.2 * source_points)
     )
   )) +

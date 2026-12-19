@@ -633,7 +633,7 @@ hourly %>%
 # 10. CHECK DEER PARK #2 FOR A LEVEL SHIFT AFTER ITS MOVE ----
 # site moved on 2025-05-30 and kept its AQS ID. its hourly gap to a neighbour that didn't move gets
 # averaged over jun-dec each year. a 2025 gap outside the earlier years' range would
-# mean a shift. nothing's adjusted, hours after the move just get flagged
+# mean a shift. hours after the move get flagged and keep their values
 deer_park_id <- "48-201-1039"
 
 relocation_date <- ymd("2025-05-30")
@@ -701,7 +701,7 @@ rm(deer_park_hours, neighbour_hours, paired_hours)
 # 11. CHECK HARVARD STREET NO2 FOR A LEVEL SHIFT AFTER ITS METHOD CHANGE ----
 # went from method 099 to 186 on 2024-04-22, and its detection limit went from 2.7 to 5 ppb.
 # hourly gap to 2 neighbours that kept one method, averaged over may-dec each year (the months
-# the new method covers in both 2024 and 2025). nothing adjusted, hours on the new method get flagged
+# the new method covers in both 2024 and 2025). hours on the new method get flagged and keep their values
 harvard_street_id <- "48-201-0417"
 
 method_change_date <- ymd("2024-04-22")

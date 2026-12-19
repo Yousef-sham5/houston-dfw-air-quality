@@ -337,7 +337,7 @@ case_study_sites %>%
 
 
 # 7. SAVE ----
-# full pool + picks. 1c reads case_study_sites.csv, 2a and 2b get the houston groups from
+# full pool + picks. 1c reads case_study_sites.csv, 2a, 2b and 2c get the houston groups from
 # harris_site_channel_distance.csv
 write_csv(harris_channel_distance, here("data", "reference", "harris_site_channel_distance.csv"))
 write_csv(candidates, here("data", "reference", "case_study_candidates.csv"))
@@ -411,7 +411,7 @@ stopifnot(
   "Every site sits inside its map frame" = nrow(sites_outside_frame) == 0,
   "Both frames span the same latitude" = n_distinct(round(map_frames$lat_max - map_frames$lat_min, 6)) == 1,
   "Every site has label offsets" = !anyNA(map_sites$name_dx),
-  "The caption's counts match the picks: nine sites, 16 monitors" = nrow(map_sites) == 9 && nrow(case_study_sites) == 16
+  "The panel subtitles' counts match the picks: nine sites, 16 monitors" = nrow(map_sites) == 9 && nrow(case_study_sites) == 16
 )
 
 km_per_lon_degree <- function(lat) 111.32 * cos(lat * pi / 180)
@@ -451,19 +451,7 @@ zone_grid <- expand_grid(longitude = zone_longitudes, latitude = zone_latitudes)
 
 stopifnot("Latitude varies fastest in the grid, so each matrix column is one longitude" = identical(zone_grid$latitude[1:2], zone_latitudes[1:2]))
 
-map_font <- "Arial"
-
-stopifnot("Arial is installed, since the maps use it" = str_detect(systemfonts::match_fonts(map_font)$path, regex("arial", ignore_case = TRUE)))
-
-chart_fonts[] <- map_font
-
-chart_ink[c("primary", "secondary", "muted", "grid", "axis")] <- c("#000000", "#333333", "#666666", "#EBEBEB", "#999999")
-
-chart_fills[c("accent", "other", "band")] <- c("#1D5D9B", "#B5B5B5", "#F2F2F2")
-
-chart_sizes[c("key", "label")] <- c(7, 6.5)
-
-map_group_fills <- c("Houston Ship Channel" = "#D55E00", "Houston other" = "#0072B2", "Dallas-Fort Worth" = "#009E73")
+stopifnot("Arial is installed, since the maps use it" = str_detect(systemfonts::match_fonts(chart_font)$path, regex("arial", ignore_case = TRUE)))
 
 channel_blue <- "#2B5F86"
 
@@ -475,7 +463,7 @@ zone_raster <- as.raster(ifelse(zone_matrix[rev(seq_along(zone_latitudes)), ] <=
 
 stopifnot(
   "Every map group has a fill and a shape" =
-    setequal(names(map_group_fills), map_sites$site_group) && identical(names(map_group_fills), names(site_group_shapes))
+    setequal(names(site_group_colours), map_sites$site_group) && identical(names(site_group_colours), names(site_group_shapes))
 )
 
 degree_breaks <- function(low, high, step) seq(ceiling(round(low / step, 6)) * step, floor(round(high / step, 6)) * step, by = step)
@@ -497,9 +485,9 @@ draw_region_map <- function(region_name, panel_label, bar_km = 10) {
         data = zone_grid, aes(longitude, latitude, z = km), breaks = ship_channel_km, colour = zone_ink, linewidth = 0.3, linetype = "22"
       ) +
       geom_polygon(data = channel_vertices, aes(longitude, latitude, group = section), fill = channel_blue, colour = channel_blue, linewidth = 0.15) +
-      annotate("text", x = -95.125, y = 29.718, label = "Ship Channel", family = map_font, fontface = "italic", size = map_text_mm[["detail"]],
+      annotate("text", x = -95.125, y = 29.718, label = "Ship Channel", family = chart_font, fontface = "italic", size = map_text_mm[["detail"]],
         colour = channel_blue) +
-      annotate("text", x = -95.275, y = 29.835, label = str_c(ship_channel_km, " km from channel"), family = map_font,
+      annotate("text", x = -95.275, y = 29.835, label = str_c(ship_channel_km, " km from channel"), family = chart_font,
         size = map_text_mm[["detail"]], colour = zone_ink)
   }
   region_map +
@@ -509,12 +497,12 @@ draw_region_map <- function(region_name, panel_label, bar_km = 10) {
       linewidth = 0.4
     ) +
     annotate(
-      "text", x = (bar_start + bar_end) / 2, y = bar_y + 0.017, label = str_c(bar_km, " km"), family = map_font,
+      "text", x = (bar_start + bar_end) / 2, y = bar_y + 0.017, label = str_c(bar_km, " km"), family = chart_font,
       size = map_text_mm[["detail"]]
     ) +
     geom_point(data = region_landmarks, aes(longitude, latitude), shape = 3, size = 1.3, stroke = 0.35, colour = "grey40") +
     geom_text(
-      data = region_landmarks, aes(longitude + label_dx, latitude - 0.012, label = landmark, hjust = label_hjust), family = map_font,
+      data = region_landmarks, aes(longitude + label_dx, latitude - 0.012, label = landmark, hjust = label_hjust), family = chart_font,
       fontface = "italic", size = map_text_mm[["detail"]], colour = "grey40", vjust = 1
     ) +
     geom_point(
@@ -523,14 +511,14 @@ draw_region_map <- function(region_name, panel_label, bar_km = 10) {
     ) +
     geom_text(
       data = region_sites, aes(longitude + name_dx, latitude + name_dy, label = site_label, hjust = name_hjust, vjust = name_vjust),
-      family = map_font, size = map_text_mm[["site"]]
+      family = chart_font, size = map_text_mm[["site"]]
     ) +
     geom_text(
       data = region_sites,
       aes(longitude + pollutant_dx, latitude + pollutant_dy, label = pollutants, hjust = pollutant_hjust, vjust = pollutant_vjust),
-      family = map_font, size = map_text_mm[["detail"]], colour = "grey30"
+      family = chart_font, size = map_text_mm[["detail"]], colour = "grey30"
     ) +
-    scale_colour_manual(values = map_group_fills, limits = names(map_group_fills), guide = "none") +
+    scale_colour_manual(values = site_group_colours, limits = names(site_group_colours), guide = "none") +
     scale_shape_manual(values = site_group_shapes, limits = names(site_group_shapes), guide = "none") +
     scale_x_continuous(breaks = degree_breaks(frame$lon_min, frame$lon_max, 0.1), labels = \(x) sprintf("%.1f°W", -x), expand = c(0, 0)) +
     scale_y_continuous(breaks = degree_breaks(frame$lat_min, frame$lat_max, 0.1), labels = \(y) sprintf("%.1f°N", y), expand = c(0, 0)) +
@@ -541,7 +529,7 @@ draw_region_map <- function(region_name, panel_label, bar_km = 10) {
       title = panel_label,
       subtitle = sprintf("%d sites, %d hourly monitors", nrow(region_sites), sum(case_study_sites$region == region_name))
     ) +
-    theme_bw(base_size = 8, base_family = map_font) +
+    theme_bw(base_size = 8, base_family = chart_font) +
     theme(
       panel.grid.major = element_line(colour = "grey92", linewidth = 0.2),
       panel.grid.minor = element_blank(),
@@ -563,13 +551,13 @@ frame_widths_km <- map_frames %>%
   mutate(width_km = (lon_max - lon_min) * km_per_lon_degree((lat_min + lat_max) / 2))
 
 map_key <- tribble(
-  ~mark,    ~colour,                                   ~label,                    ~shape,                                     ~row,
-  "point",  map_group_fills[["Houston Ship Channel"]], "Houston Ship Channel",    site_group_shapes[["Houston Ship Channel"]]  , 1,
-  "point",  map_group_fills[["Houston other"]],        "Houston other",           site_group_shapes[["Houston other"]]  ,        1,
-  "point",  map_group_fills[["Dallas-Fort Worth"]],    "Dallas-Fort Worth",       site_group_shapes[["Dallas-Fort Worth"]]  ,    1,
-  "line",   channel_blue,                              "Land-cut Ship Channel",   16,                                         2,
-  "dashed", zone_ink,                                  "7.5 km from the channel", 16,                                         2,
-  "point",  "grey40",                                  "Landmark",                3,                                          2
+  ~mark,    ~colour,                                      ~label,                    ~shape,                                      ~row,
+  "point",  site_group_colours[["Houston Ship Channel"]], "Houston Ship Channel",    site_group_shapes[["Houston Ship Channel"]], 1,
+  "point",  site_group_colours[["Houston other"]],        "Houston other",           site_group_shapes[["Houston other"]],        1,
+  "point",  site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth",       site_group_shapes[["Dallas-Fort Worth"]],    1,
+  "line",   channel_blue,                                 "Land-cut Ship Channel",   16,                                          2,
+  "dashed", zone_ink,                                     "7.5 km from the channel", 16,                                          2,
+  "point",  "grey40",                                     "Landmark",                3,                                           2
 )
 
 site_map <- tagged_figure(
@@ -582,16 +570,8 @@ site_map <- tagged_figure(
   widths = frame_widths_km$width_km[match(c("Houston", "Dallas-Fort Worth"), frame_widths_km$region)]
 )
 
-dir.create(here("figures", "phase1"), recursive = TRUE, showWarnings = FALSE)
+figures_dir <- here("figures", "phase1")
 
-site_map_path <- here("figures", "phase1", "1b.01_sites.png")
+dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
 
-save_started <- Sys.time()
-
-ggsave(site_map_path, site_map, width = 6.5, height = 3.5, dpi = 300)
-
-# ragg only warns if the file's locked (open viewer or onedrive syncing) so check the write
-stopifnot(
-  "1b.01_sites.png was written (close any viewer of it and rerun this step)" =
-    file.mtime(site_map_path) >= save_started - 2
-)
+save_figure(site_map, "1b.01_sites.png", 3.5)

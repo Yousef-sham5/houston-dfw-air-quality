@@ -16,7 +16,7 @@ Without days after method changes,Ship Channel minus Houston other,Ozone,Overall
 Without days after method changes,Ship Channel minus Houston other,NO2,Overall,2021 to 2025,1813,1.767,1.45,2.1,67.292,TRUE
 Without days after method changes,Houston minus Dallas-Fort Worth,Ozone,Overall,2021 to 2025,1821,-4,-4.896,-3.169,32.455,TRUE
 Without days after method changes,Houston minus Dallas-Fort Worth,NO2,Overall,2021 to 2025,1823,1.925,1.332,2.45,61.711,TRUE
-Without whole-site checks,Houston minus Dallas-Fort Worth,PM2.5,Overall,2021 to 2025,1819,0.7,0.425,0.967,58.879,TRUE
+Without the near-road PM2.5 site,Houston minus Dallas-Fort Worth,PM2.5,Overall,2021 to 2025,1819,0.7,0.425,0.967,58.879,TRUE
 Without Deer Park #2 after its move,Ship Channel minus Houston other,PM2.5,Overall,2021 to 2025,1734,-0.125,-0.3,0.1,47.578,FALSE
 Without Deer Park #2 after its move,Ship Channel minus Houston other,Ozone,Overall,2021 to 2025,1816,-1,-1.167,-0.8,31.663,TRUE
 Without Deer Park #2 after its move,Ship Channel minus Houston other,NO2,Overall,2021 to 2025,1816,1.196,0.9,1.45,62.665,TRUE

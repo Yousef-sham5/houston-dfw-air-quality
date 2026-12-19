@@ -21,7 +21,7 @@ The 25 daily files for 2021–2025 cover PM2.5 (88101, FRM/FEM only), ozone (442
 
 - **Kept as reported:** negative readings within method limits. Gaps are never imputed.
 - **Daily metrics:** PM2.5 uses the 24-hour mean, ozone and CO the maximum 8-hour value, and NO₂ and SO₂ the maximum 1-hour value.
-- **Events:** `events.csv` labels 22 events (Uri, Ida, Beryl, the 2025 Los Angeles fires, a 2025 dust storm and 17 smoke episodes) in 203 state or county rows. Smoke and dust rows were picked under a data rule, and fireworks windows are labelled for PM2.5. Labels mark rows and never remove them.
+- **Events:** `events.csv` labels 22 events (Uri, Ida, Beryl, the 2025 Los Angeles fires, a 2025 dust storm and 17 smoke episodes) in 203 state or county rows. Smoke and dust rows were picked under a data rule, and fireworks windows are labelled for PM2.5. Labelled rows stay in the data.
 
 | Sites active in all five years | Ozone | PM2.5 | NO₂ | SO₂ | CO |
 |---|---|---|---|---|---|
@@ -45,9 +45,9 @@ The Harris County counts include Seabrook (ozone and NO₂), which no case-study
 | Houston other | Harvard Street, Bayland Park | Croquet |
 | Dallas–Fort Worth | Dallas Redbird, Grapevine Fairway | None |
 
-**Import:** chunked reads of the hourly zips (79.4 million rows) keep these monitors, giving 661,545 rows (94.3% of possible hours), and rebuild all 27,747 daily maximums exactly. Times stay in local standard time, so a 7–9 am summer rush hour shows as hours 6–8. Wildfire hours, event hours, values below the detection limit and incomplete days are flagged, never removed.
+**Import:** chunked reads of the hourly zips (79.4 million rows) keep these monitors, giving 661,545 rows (94.3% of possible hours), and rebuild all 27,747 daily maximums exactly. Times stay in local standard time, so a 7–9 am summer rush hour shows as hours 6–8. Wildfire hours, event hours, values below the detection limit and incomplete days are flagged and kept.
 
-**Monitor changes** were checked against an unchanged neighbour and flagged, not adjusted: Deer Park #2 moved on 2025-05-30 with no clear shift, and Harvard Street NO₂ changed method on 2024-04-22, after which its gap to Bayland Park dropped for a year.
+**Monitor changes** were checked against an unchanged neighbour and flagged, with their values kept as reported: Deer Park #2 moved on 2025-05-30 with no clear shift, and Harvard Street NO₂ changed method on 2024-04-22, after which its gap to Bayland Park dropped for a year.
 
 ## Case-study daily table (2a)
 
@@ -104,22 +104,22 @@ Appendix U takes each year's 4th-highest daily maximum 8-hour ozone, averages th
 | Completeness | 87% | 90% | 94% | 90% on average |
 
 - **All 22 case-study ozone sites:** above 0.070 ppm for 2023–2025, from 0.071 (Houston Monroe) to 0.085 (Deer Park #2).
-- **Against EPA:** the values match at 61 of 66 site-windows. Each miss is 0.001 ppm low and none changes pass or fail: `1a` drops days with under 75% of hours, which Appendix U keeps when they pass 0.070 ppm, and adding those days back reproduces all 66 values.
+- **Against EPA:** the values match at 61 of 66 site-windows. Each miss is 0.001 ppm low and none changes pass or fail: `1a` drops days with fewer than 13 of their 17 8-hour periods, which Appendix U keeps when they pass 0.070 ppm, and adding those 11 days back reproduces all 66 values.
 
-**Validation:** all 7 checks in `design_value_validation.csv` pass.
+**Validation:** all 8 checks in `design_value_validation.csv` pass.
 
 ## Saved files
 
 - **`data/processed/`:** the `.rds` checkpoints, `data_dictionary.csv` (every saved column) and `checkpoint_manifest.csv` (size and MD5 of each checkpoint). CSV records sit in `phase1/`, `phase2/` and `phase3/`.
-- **`figures/`:** every figure, named by script and number (`1b.01`, then `2b.01` to `2c.05`) and sized for a 6.5-inch page, with lettered panels, a key where the colours need one and a short source note. Text sits at least 4 pt inside every panel frame (`edge_text()` in `utils.R`). Spread across sites or days is drawn as box plots (`geom_box_whisker()` in `utils.R`): the box holds the middle half, the line is the median and the whiskers run from the 10th to the 90th percentile. 95% ranges are saved in the records and are not drawn.
+- **`figures/`:** every figure, named by script and number (`1b.01`, then `2b.01` to `2c.05`) and sized for a 6.5-inch page, with lettered panels, a key where the colours need one and a short source note. Text sits at least 4 pt inside every panel frame (`edge_text()` in `utils.R`). Spread across sites or days is drawn as box plots (`geom_box_whisker()` in `utils.R`): the box holds the middle half, the line is the median and the whiskers run from the 10th to the 90th percentile. 95% ranges are saved in the records.
 
 ## Known limits
 
 - **SO₂ sits near zero:** 97% to 99% of hours at three of the four sites are below the detection limit, and Clinton's baseline drifts.
 - **Small groups:** hourly ozone and NO₂ have two sites per group, and Houston other has one five-year PM2.5 site.
-- **Pointers, not proof:** distance to the channel water stands in for distance to the plants along it.
+- **Distance as a proxy:** distance to the channel water stands in for distance to the plants along it.
 - **No ozone on December 31** in the daily table, an EPA file artifact. The hourly table has these days.
-- **Short high days:** cleaning drops days under 75% of hours, so 5 of 66 case-study design values sit 0.001 ppm below EPA's.
+- **Short high days:** cleaning drops ozone days with fewer than 13 of their 17 8-hour periods, so 5 of 66 case-study design values sit 0.001 ppm below EPA's.
 - **Many comparisons:** dozens of ranges are reported without a multiple-comparison adjustment, so the results that hold under every check are the safest to cite.
 
 ## Sources

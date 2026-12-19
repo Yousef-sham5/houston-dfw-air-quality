@@ -20,7 +20,7 @@ records_dir <- file.path(processed_dir, "phase3")
 
 dir.create(records_dir, recursive = TRUE, showWarnings = FALSE)
 
-input_files <- "daily_case_study.rds"
+input_files <- c("daily_case_study.rds", "daily_case_study_instruments.rds")
 
 # EPA's ozone design value (40 CFR 50, Appendix U) for houston aldine, then every case-study ozone site,
 # vs EPA's 2023-2025 design value file, downloaded from epa.gov/air-trends/air-quality-design-values on 2026-11-12
@@ -53,13 +53,15 @@ stopifnot(
 # and anything over 0.070 ppm is always valid. worked for houston aldine, then every case-study ozone site, vs EPA
 daily_case_study <- read_rds(file.path(processed_dir, "daily_case_study.rds"))
 
+daily_case_study_instruments <- read_rds(file.path(processed_dir, "daily_case_study_instruments.rds"))
+
 input_check <- read_csv(manifest_path, col_types = manifest_col_types) %>%
   filter(file %in% input_files) %>%
   mutate(md5_on_disk = unname(tools::md5sum(file.path(processed_dir, file))))
 
 stopifnot(
-  "The manifest lists the input" = setequal(input_check$file, input_files),
-  "The input matches the manifest (rerun 2a if not)" = all(input_check$md5 == input_check$md5_on_disk)
+  "The manifest lists both inputs" = setequal(input_check$file, input_files),
+  "The inputs match the manifest (rerun 2a if not)" = all(input_check$md5 == input_check$md5_on_disk)
 )
 
 design_value_file_md5 <- unname(tools::md5sum(design_value_path))
@@ -239,8 +241,8 @@ print(as.data.frame(design_value_groups))
 
 print(as.data.frame(select(design_value_misses, local_site_name, first_year, last_year, design_value_ppm, epa_design_value_ppm, gap_to_epa_ppm)))
 
-# misses vs EPA fit the days 1a drops: it keeps a day with 18 of 24 hourly periods, while appendix U
-# 3(d) keeps a day with 13 of its 17 daytime periods, or any day over 0.070 ppm. so EPA can count a few more days
+# misses vs EPA fit the days 1a drops: it needs 13 of a day's 17 8-hr periods, while appendix U 3(d) also
+# keeps a shorter day over 0.070 ppm. so EPA can count a few more high days
 checked_site_years <- design_value_site_years %>%
   filter(!is.na(epa_fourth_ppm))
 
@@ -264,7 +266,7 @@ stopifnot(
     all((design_value_misses$design_value_ppm > ozone_standard_ppm) == (design_value_misses$epa_design_value_ppm > ozone_standard_ppm)),
   "The 4th-highest day matches EPA at 64 of 66 site-years, and EPA's is higher at the other two" =
     sum(checked_site_years$fourth_matches_epa) == 64 && all(checked_site_years$epa_fourth_ppm >= checked_site_years$fourth_ppm - 1e-9),
-  "Completeness matches EPA or sits 1 point below it at every site-year, never above" =
+  "Completeness matches EPA or sits 1 point below it at every site-year" =
     length(completeness_gaps) == 66 && all(completeness_gaps %in% c(0, 1)),
   "Validity matches EPA for 2023-2025 at every site" = all(latest_values$is_valid == latest_values$epa_is_valid),
   "All 22 case-study ozone sites are above the standard for 2023-2025" = all(latest_values$is_above_standard) && nrow(latest_values) == 22
@@ -273,6 +275,63 @@ stopifnot(
 cat(
   "Completeness equal to EPA at", sum(completeness_gaps == 0), "of", length(completeness_gaps), "site-years and 1 point below at",
   sum(completeness_gaps == 1), "\n"
+)
+
+# appendix U 3(d) also counts a day with under 13 of its 17 8-hr periods once it's over 0.070 ppm, and 1a drops
+# those. adding them back from the raw files, for the monitors 1a kept, should close all 5 misses
+raw_ozone_paths <- here("data", "raw", "daily", str_c("daily_44201_", study_years, ".csv"))
+
+stopifnot("The raw daily ozone files are in data/raw/daily (see the README)" = all(file.exists(raw_ozone_paths)))
+
+raw_ozone_cols <- cols_only(
+  `State Code`         = col_character(),
+  `County Code`        = col_character(),
+  `Site Num`           = col_character(),
+  `POC`                = col_integer(),
+  `Pollutant Standard` = col_character(),
+  `Date Local`         = col_date(),
+  `Event Type`         = col_character(),
+  `Observation Count`  = col_integer(),
+  `1st Max Value`      = col_double(),
+  `Method Code`        = col_character()
+)
+
+kept_ozone_monitors <- daily_case_study_instruments %>%
+  filter(pollutant == "Ozone") %>%
+  distinct(site_id, poc, method_code)
+
+short_high_days <- read_csv(raw_ozone_paths, col_types = raw_ozone_cols) %>%
+  clean_names() %>%
+  rename(first_max_value = x1st_max_value) %>%
+  mutate(site_id = str_c(state_code, county_code, site_num, sep = "-")) %>%
+  filter(site_id %in% design_value_days$site_id) %>%
+  filter(pollutant_standard == "Ozone 8-hour 2015", event_type != "Excluded") %>%
+  filter(observation_count < 13, first_max_value > ozone_standard_ppm) %>%
+  semi_join(kept_ozone_monitors, by = c("site_id", "poc", "method_code")) %>%
+  anti_join(design_value_days, by = c("site_id", "date_local")) %>%
+  summarise(value = max(first_max_value), .by = c(site_id, date_local)) %>%
+  mutate(year = year(date_local)) %>%
+  inner_join(select(design_value_site_seasons, site_id, season_begin, season_end), by = "site_id", relationship = "many-to-one") %>%
+  filter(between(date_local, ymd(str_c(year, "-", season_begin)), ymd(str_c(year, "-", season_end)))) %>%
+  select(site_id, date_local, year, value)
+
+design_values_with_short_days <- design_value_days %>%
+  select(site_id, date_local, year, value) %>%
+  bind_rows(short_high_days) %>%
+  arrange(site_id, year, desc(value)) %>%
+  summarise(fourth_ppm = value[4], .by = c(site_id, year)) %>%
+  cross_join(design_value_windows) %>%
+  filter(between(year, first_year, last_year)) %>%
+  summarise(mean_fourth_ppm = mean(fourth_ppm), .by = c(site_id, first_year)) %>%
+  mutate(design_value_ppm = truncate_to(mean_fourth_ppm, 3)) %>%
+  inner_join(select(design_values, site_id, first_year, epa_design_value_ppm), by = c("site_id", "first_year"), relationship = "one-to-one") %>%
+  mutate(matches_epa = abs(design_value_ppm - epa_design_value_ppm) < 1e-9)
+
+cat("Short high days added back:", nrow(short_high_days), "\n")
+
+stopifnot(
+  "Adding back the 11 short high days 1a drops matches EPA at all 66 site-windows" =
+    nrow(short_high_days) == 11 && nrow(design_values_with_short_days) == 66 && all(design_values_with_short_days$matches_epa)
 )
 
 design_value_year_record <- design_value_site_years %>%
@@ -377,6 +436,8 @@ epa_above_standard <- design_value_record$epa_design_value_ppm > ozone_standard_
 
 verdict_changes <- sum(ours_above_standard != epa_above_standard)
 
+short_day_matches <- sum(design_values_with_short_days$matches_epa)
+
 inputs_matching <- sum(input_check$md5 == input_check$md5_on_disk)
 
 record_paths <- file.path(records_dir, str_c(names(design_value_records), ".csv"))
@@ -392,12 +453,13 @@ tables_over_limit <- sum(file.size(record_paths) / 2^20 >= github_limit_mib)
 stopifnot("Aldine has one 2023-2025 design value" = nrow(aldine_design_value) == 1)
 
 count_checks <- tribble(
-  ~check,                                                                   ~observed,                              ~expected,
-  "Inputs whose MD5 matches the manifest",                                  inputs_matching,                        length(input_files),
-  "Site-windows whose design value matches EPA's",                          sum(design_value_record$matches_epa),   61,
-  "Design value misses that change whether a site is above the standard",  verdict_changes,                        0,
-  "Saved Phase 3 tables without data dictionary rows (this section aside)", undocumented_tables,                    0,
-  "Saved Phase 3 tables at or over the GitHub limit",                       tables_over_limit,                      0
+  ~check,                                                                   ~observed,                            ~expected,
+  "Inputs whose MD5 matches the manifest",                                  inputs_matching,                      length(input_files),
+  "Site-windows whose design value matches EPA's",                          sum(design_value_record$matches_epa), 61,
+  "Design value misses that change whether a site is above the standard",   verdict_changes,                      0,
+  "Site-windows matching EPA once the short high days are added back",      short_day_matches,                    66,
+  "Saved Phase 3 tables without data dictionary rows (this section aside)", undocumented_tables,                  0,
+  "Saved Phase 3 tables at or over the GitHub limit",                       tables_over_limit,                    0
 ) %>%
   mutate(observed = as.character(observed)) %>%
   mutate(expected = as.character(expected))

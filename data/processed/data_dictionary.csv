@@ -149,7 +149,7 @@ daily_case_study_months,n_days,numeric,Days with data in the site-month
 daily_case_study_months,n_ordinary_days,numeric,Days with data and no event or fireworks label
 daily_case_study_months,sampling_interval,numeric,"Days between scheduled samples: 1, 3 or 6 for PM2.5, 1 for the gases"
 daily_case_study_months,expected_days,numeric,Days in the month divided by the sampling interval
-daily_case_study_months,is_complete,logical,TRUE with at least 75% of the expected days; only these enter monthly profiles
+daily_case_study_months,is_complete,logical,TRUE with at least 75% of the expected days
 daily_case_study_months,mean_value,numeric,Mean of the site-month's daily values in original units
 daily_case_study_months,mean_ordinary,numeric,Mean over days with no event or fireworks label; NA when the month has none
 case_study_site_inventory,site_group,factor,"Case-study group: Houston Ship Channel, Houston other or Dallas-Fort Worth"
@@ -229,7 +229,7 @@ case_study_pm25_site_years,annual_mean_ugm3,numeric,"Mean of the four quarterly 
 case_study_pm25_site_years,is_above_annual,logical,TRUE when the annual mean is above 9.0 µg/m³
 case_study_pm25_site_years,p98_ugm3,numeric,"98th-percentile day of the year, rounded to whole µg/m³"
 case_study_pm25_site_years,is_above_24_hour,logical,TRUE when the 98th-percentile value is above 35 µg/m³
-case_study_pm25_by_group,site_set,factor,"Main or a check: transition band, memo groups, whole-site, Deer Park #2, events, 4-year sites"
+case_study_pm25_by_group,site_set,factor,"Main or a check: transition band, memo groups, near-road PM2.5 site, Deer Park #2, events, 4-year sites"
 case_study_pm25_by_group,standard,character,Annual (mean of quarterly means) or 24-hour (98th percentile)
 case_study_pm25_by_group,site_group,factor,Case-study group under that site set
 case_study_pm25_by_group,year,numeric,Calendar year
@@ -253,7 +253,7 @@ case_study_so2_by_group,year,numeric,Calendar year
 case_study_so2_by_group,n_sites,integer,Five-year SO2 sites in the group
 case_study_so2_by_group,n_site_days,integer,Site-days with an SO2 value
 case_study_so2_by_group,spike_days_per_site,numeric,Days at or above 5 ppb per site in the year
-case_study_paired_differences,site_set,factor,"Main or the check applied (as in sections 2 to 5, plus half the sites or more)"
+case_study_paired_differences,site_set,factor,"Main or the check applied (as in sections 2 to 5, plus event-free days for the gases and half the sites or more)"
 case_study_paired_differences,contrast,factor,"Ship Channel minus Houston other, or Houston (all Houston sites) minus Dallas-Fort Worth"
 case_study_paired_differences,pollutant,factor,"PM2.5, Ozone, NO2 or SO2 (no Dallas-Fort Worth SO2)"
 case_study_paired_differences,period_type,character,"Overall, Season or Year"

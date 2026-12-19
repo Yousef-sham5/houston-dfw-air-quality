@@ -14,18 +14,8 @@ source(here("R", "utils.R"))
 
 
 # FIGURE STYLE ----
-# journal-style figures (helpers in utils.R). these settings override utils.R's colours + fonts here only
-stopifnot("Arial is installed, since 2b figures use it" = str_detect(systemfonts::match_fonts("Arial")$path, regex("arial", ignore_case = TRUE)))
-
-chart_fonts[] <- "Arial"
-
-chart_ink[c("primary", "secondary", "muted", "grid", "axis")] <- c("#000000", "#333333", "#666666", "#EBEBEB", "#999999")
-
-chart_fills[c("accent", "other", "band")] <- c("#1D5D9B", "#B5B5B5", "#F2F2F2")
-
-site_group_colours[] <- c("#D55E00", "#0072B2", "#009E73")
-
-chart_sizes[c("key", "label")] <- c(7, 6.5)
+# journal-style figures, colours + fonts come from utils.R
+stopifnot("Arial is installed, since 2b figures use it" = str_detect(systemfonts::match_fonts(chart_font)$path, regex("arial", ignore_case = TRUE)))
 
 figures_dir <- here("figures", "phase2")
 
@@ -39,7 +29,6 @@ records_dir <- file.path(processed_dir, "phase2")
 dir.create(records_dir, recursive = TRUE, showWarnings = FALSE)
 
 case_study_files <- c("daily_case_study.rds", "daily_case_study_instruments.rds", "daily_case_study_months.rds")
-
 
 case_study_pollutants <- c("PM2.5", "Ozone", "NO2", "SO2")
 
@@ -542,9 +531,9 @@ timeline_panel <- ggplot(coverage_runs) +
     panel.grid.major.y = element_blank(),
     panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
     panel.spacing = unit(5, "pt"),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3),
+    axis.text.y = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = 6.3),
     strip.text.y = element_text(
-      angle = 0, hjust = 0, family = chart_fonts[["mono"]], colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]],
+      angle = 0, hjust = 0, family = chart_font, colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]],
       margin = margin(l = 5)
     )
   )
@@ -562,12 +551,12 @@ distance_panel <- ggplot(distance_plot, aes(km_to_channel, short_name)) +
   annotate("rect", xmin = ship_channel_km, xmax = transition_km, ymin = -Inf, ymax = Inf, fill = chart_fills[["band"]]) +
   annotate(
     "text", x = ship_channel_km, y = -Inf, label = str_c(ship_channel_km, " km"), hjust = -0.12, vjust = -0.8,
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_ink[["muted"]]
+    family = chart_font, size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_ink[["muted"]]
   ) +
   geom_point(aes(colour = site_group, shape = site_group), size = 1.8) +
   geom_text(
     aes(label = km_label), hjust = -0.45,
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_ink[["muted"]]
+    family = chart_font, size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_ink[["muted"]]
   ) +
   scale_colour_manual(values = site_group_colours, guide = "none") +
   scale_shape_manual(values = site_group_shapes, guide = "none") +
@@ -580,7 +569,7 @@ distance_panel <- ggplot(distance_plot, aes(km_to_channel, short_name)) +
   theme(
     panel.grid.major.y = element_blank(),
     panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3)
+    axis.text.y = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = 6.3)
   )
 
 paired_pollutants <- same_day_coverage %>%
@@ -699,7 +688,7 @@ site_set_levels <- c(
   "Without the transition band",
   "Memo-list groups",
   "Without days after method changes",
-  "Without whole-site checks",
+  "Without the near-road PM2.5 site",
   "Without Deer Park #2 after its move",
   "Without event and fireworks days",
   "With 4-year sites",
@@ -726,7 +715,7 @@ site_set_versions <- function(site_days) {
     if (has_whole_site_check) {
       site_days %>%
         filter(!coalesce(sensitivity_left_out == "Whole site", FALSE)) %>%
-        mutate(site_set = "Without whole-site checks")
+        mutate(site_set = "Without the near-road PM2.5 site")
     },
     site_days %>%
       filter(!is_post_relocation) %>%
@@ -1285,7 +1274,7 @@ pm25_dictionary <- tribble(
   "case_study_pm25_site_years", "is_above_annual",  "TRUE when the annual mean is above 9.0 µg/m³",
   "case_study_pm25_site_years", "p98_ugm3",         "98th-percentile day of the year, rounded to whole µg/m³",
   "case_study_pm25_site_years", "is_above_24_hour", "TRUE when the 98th-percentile value is above 35 µg/m³",
-  "case_study_pm25_by_group",   "site_set",         "Main or a check: transition band, memo groups, whole-site, Deer Park #2, events, 4-year sites",
+  "case_study_pm25_by_group",   "site_set",         "Main or a check: transition band, memo groups, near-road PM2.5 site, Deer Park #2, events, 4-year sites",
   "case_study_pm25_by_group",   "standard",         "Annual (mean of quarterly means) or 24-hour (98th percentile)",
   "case_study_pm25_by_group",   "site_group",       "Case-study group under that site set",
   "case_study_pm25_by_group",   "year",             "Calendar year",
@@ -1303,7 +1292,7 @@ replace_own_rows(pm25_dictionary, data_dictionary_path, key = "table", col_types
 # 5. SO2 ----
 # 5-yr SO2 sites: three at the ship channel + croquet in houston other, DFW has none. SO2 is near
 # zero most days so it's read through spike days (daily 1-hr peak at or over 5, 10 or 20 ppb, all above every
-# monitor's 2 ppb detection limit) and never through a mean
+# monitor's 2 ppb detection limit)
 so2_spike_ppb <- c(5, 10, 20)
 
 so2_days <- daily_case_study %>%
@@ -1379,7 +1368,7 @@ so2_total_panel <- ggplot(so2_short_names, aes(n_spike_days, short_name, fill = 
   geom_col(width = 0.5) +
   geom_text(
     aes(label = n_spike_days), hjust = -0.3,
-    family = chart_fonts[["mono"]], size = chart_sizes[["label"]] / .pt, colour = chart_ink[["secondary"]]
+    family = chart_font, size = chart_sizes[["label"]] / .pt, colour = chart_ink[["secondary"]]
   ) +
   scale_fill_manual(values = site_group_colours, guide = "none") +
   scale_x_continuous(expand = expansion(mult = c(0, 0.18))) +
@@ -1388,7 +1377,7 @@ so2_total_panel <- ggplot(so2_short_names, aes(n_spike_days, short_name, fill = 
   theme(
     panel.grid.major.y = element_blank(),
     panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 7.5)
+    axis.text.y = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = 7.5)
   )
 
 main_so2_by_group <- so2_by_group %>%
@@ -1530,8 +1519,8 @@ stopifnot(
     all(count(filter(daily_differences, site_set == "Main"), contrast, pollutant)$n >= 1700)
 )
 
-# a check that leaves a comparison's days and values exactly like the main run isn't really a separate run, its range
-# would only differ by resampling luck. so it's dropped for that comparison and its row stays empty
+# a check that leaves a comparison's days and values exactly like the main run would only differ from it by
+# resampling luck, so it's dropped for that comparison and its row stays empty
 difference_series <- daily_differences %>%
   summarise(dates = list(date_local), values = list(difference), .by = c(site_set, contrast, pollutant))
 
@@ -1680,7 +1669,7 @@ contrast_short <- c(
 forest_theme <- theme(
   panel.grid.major.y = element_blank(),
   panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-  axis.text.y = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]])
+  axis.text.y = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]])
 )
 
 # box = how single days spread, the line inside is the median day
@@ -1777,7 +1766,7 @@ save_records(paired_records, records_dir)
 
 paired_dictionary <- tribble(
   ~table,                          ~column,               ~description,
-  "case_study_paired_differences", "site_set",            "Main or the check applied (as in sections 2 to 5, plus half the sites or more)",
+  "case_study_paired_differences", "site_set",            "Main or the check applied (as in sections 2 to 5, plus event-free days for the gases and half the sites or more)",
   "case_study_paired_differences", "contrast",            "Ship Channel minus Houston other, or Houston (all Houston sites) minus Dallas-Fort Worth",
   "case_study_paired_differences", "pollutant",           "PM2.5, Ozone, NO2 or SO2 (no Dallas-Fort Worth SO2)",
   "case_study_paired_differences", "period_type",         "Overall, Season or Year",

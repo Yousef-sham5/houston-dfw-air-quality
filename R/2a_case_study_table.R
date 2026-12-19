@@ -541,7 +541,7 @@ case_study_dictionary <- tribble(
   "daily_case_study_months",      "n_ordinary_days",         "Days with data and no event or fireworks label",
   "daily_case_study_months",      "sampling_interval",       "Days between scheduled samples: 1, 3 or 6 for PM2.5, 1 for the gases",
   "daily_case_study_months",      "expected_days",           "Days in the month divided by the sampling interval",
-  "daily_case_study_months",      "is_complete",             "TRUE with at least 75% of the expected days; only these enter monthly profiles",
+  "daily_case_study_months",      "is_complete",             "TRUE with at least 75% of the expected days",
   "daily_case_study_months",      "mean_value",              "Mean of the site-month's daily values in original units",
   "daily_case_study_months",      "mean_ordinary",           "Mean over days with no event or fireworks label; NA when the month has none"
 )

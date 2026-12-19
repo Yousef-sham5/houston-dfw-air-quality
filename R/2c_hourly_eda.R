@@ -14,18 +14,8 @@ source(here("R", "utils.R"))
 
 
 # FIGURE STYLE ----
-# journal-style figures (helpers in utils.R). these settings override utils.R's colours + fonts here only
-stopifnot("Arial is installed, since 2c figures use it" = str_detect(systemfonts::match_fonts("Arial")$path, regex("arial", ignore_case = TRUE)))
-
-chart_fonts[] <- "Arial"
-
-chart_ink[c("primary", "secondary", "muted", "grid", "axis")] <- c("#000000", "#333333", "#666666", "#EBEBEB", "#999999")
-
-chart_fills[c("accent", "other", "band")] <- c("#1D5D9B", "#B5B5B5", "#F2F2F2")
-
-site_group_colours[] <- c("#D55E00", "#0072B2", "#009E73")
-
-chart_sizes[c("key", "label")] <- c(7, 6.5)
+# journal-style figures, colours + fonts come from utils.R
+stopifnot("Arial is installed, since 2c figures use it" = str_detect(systemfonts::match_fonts(chart_font)$path, regex("arial", ignore_case = TRUE)))
 
 figures_dir <- here("figures", "phase2")
 
@@ -61,7 +51,7 @@ possible_hours <- 24 * (as.numeric(study_end - study_start) + 1)
 
 covered_month_share <- 0.75
 
-# the 2 texas events in the hourly data. 2b covers them so 2c keeps their hours out of the ordinary ones
+# the 2 texas events in the hourly data, their hours stay out of the ordinary ones
 case_study_events <- c("Winter Storm Uri", "Hurricane Beryl")
 
 # weekday holidays apr-oct that weekend comparisons drop, NO2 on them looks more like a sunday: memorial day
@@ -358,8 +348,6 @@ print(same_hour_coverage)
 main_same_hour <- same_hour_coverage %>%
   filter(site_set == "Main")
 
-main_coverage_floor <- floor(min(main_same_hour$pct_every_group))
-
 lowest_same_hour <- same_hour_coverage %>%
   slice_min(pct_every_group, n = 1, with_ties = FALSE)
 
@@ -459,27 +447,23 @@ coverage_panel <- ggplot(coverage_tiles) +
     panel.grid.major.y = element_blank(),
     panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
     panel.spacing = unit(5, "pt"),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3),
+    axis.text.y = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = 6.3),
     strip.text.y = element_text(
-      angle = 0, hjust = 0, family = chart_fonts[["mono"]], colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]],
+      angle = 0, hjust = 0, family = chart_font, colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]],
       margin = margin(l = 5)
     )
   )
 
-stopifnot(
-  "Every group reports together in at least the share the title gives" = all(main_same_hour$pct_every_group >= main_coverage_floor)
-)
-
 coverage_figure <- tagged_figure(
   list(coverage_panel),
   tribble(
-    ~mark,    ~colour,                                      ~label,                          ~row,
-    "square", site_group_colours[["Houston Ship Channel"]], "Ship Channel",                  1,
-    "square", site_group_colours[["Houston other"]],        "Houston other",                 1,
-    "square", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth",             1,
-    "square", chart_fills[["other"]],                       "Month under 75% of hours",         2,
-    "tick",   chart_ink[["primary"]],                       "Method change",                 2,
-    "tick",   chart_fills[["accent"]],                      "Deer Park #2 move",             2
+    ~mark,    ~colour,                                      ~label,                     ~row,
+    "square", site_group_colours[["Houston Ship Channel"]], "Ship Channel",             1,
+    "square", site_group_colours[["Houston other"]],        "Houston other",            1,
+    "square", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth",        1,
+    "square", chart_fills[["other"]],                       "Month under 75% of hours", 2,
+    "tick",   chart_ink[["primary"]],                       "Method change",            2,
+    "tick",   chart_fills[["accent"]],                      "Deer Park #2 move",        2
   ),
   source_note = sprintf("Source: EPA AQS hourly data, %s to %s.", min(study_years), max(study_years)),
   ncol = 1
@@ -827,15 +811,15 @@ cycle_figure <- tagged_figure(
   ),
   bind_rows(
     tribble(
-    ~mark,  ~colour,                                      ~label,              ~row,
-    "line", site_group_colours[["Houston Ship Channel"]], "Ship Channel",      1,
-    "line", site_group_colours[["Houston other"]],        "Houston other",     1,
-    "line", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth", 1
-  ),
+      ~mark,  ~colour,                                      ~label,              ~row,
+      "line", site_group_colours[["Houston Ship Channel"]], "Ship Channel",      1,
+      "line", site_group_colours[["Houston other"]],        "Houston other",     1,
+      "line", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth", 1
+    ),
     tribble(
-      ~mark,    ~colour,               ~label,                           ~row,
-      "line",   chart_ink[["muted"]],  "(c), (d) Checks",                2,
-      "dashed", chart_ink[["muted"]],  "Without Harvard Street",         2
+      ~mark,    ~colour,              ~label,                   ~row,
+      "line",   chart_ink[["muted"]], "(c), (d) Checks",        2,
+      "dashed", chart_ink[["muted"]], "Without Harvard Street", 2
     )
   ),
   source_note = sprintf(
@@ -866,7 +850,7 @@ stopifnot(
 )
 
 facet_strips <- theme(
-  strip.text.x = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]], hjust = 0),
+  strip.text.x = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = chart_sizes[["axis"]], hjust = 0),
   panel.spacing.x = unit(14, "pt")
 )
 
@@ -1226,7 +1210,7 @@ ox_gap_panel <- ggplot(main_ox_hour_gaps, aes(hour_local, gap_ppb, colour = meas
   geom_line(aes(linewidth = measure == "Ox", linetype = measure)) +
   geom_text(
     data = ox_line_labels, aes(label = label, vjust = vjust), hjust = 0.5,
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.7) / .pt
+    family = chart_font, size = (chart_sizes[["label"]] - 0.7) / .pt
   ) +
   zero_line_labels("Ship Channel higher", "Ship Channel lower") +
   scale_colour_manual(values = ox_gap_colours, guide = "none") +
@@ -1271,7 +1255,7 @@ ox_check_panel <- ggplot(check_rows, aes(y = check)) +
   ) +
   geom_text(
     aes(x = ox_gap_ppb, label = sprintf("%.0f%%", 100 * share_of_ozone_gap_closed)), hjust = -0.5,
-    family = chart_fonts[["mono"]], size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_fills[["accent"]]
+    family = chart_font, size = (chart_sizes[["label"]] - 0.7) / .pt, colour = chart_fills[["accent"]]
   ) +
   scale_x_continuous(labels = signed_labels, expand = expansion(mult = c(0.05, 0.15))) +
   scale_y_discrete(expand = expansion(add = c(0.4, 0.8))) +
@@ -1287,15 +1271,15 @@ ox_figure <- tagged_figure(
   list(ox_profile_panel, ox_gap_panel, ox_season_panel, ox_check_panel),
   bind_rows(
     tribble(
-    ~mark,  ~colour,                                      ~label,              ~row,
-    "line", site_group_colours[["Houston Ship Channel"]], "Ship Channel",      1,
-    "line", site_group_colours[["Houston other"]],        "Houston other",     1,
-    "line", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth", 1
-  ),
+      ~mark,  ~colour,                                      ~label,              ~row,
+      "line", site_group_colours[["Houston Ship Channel"]], "Ship Channel",      1,
+      "line", site_group_colours[["Houston other"]],        "Houston other",     1,
+      "line", site_group_colours[["Dallas-Fort Worth"]],    "Dallas-Fort Worth", 1
+    ),
     tribble(
-      ~mark,   ~colour,                  ~label,      ~row,
-      "point", chart_ink[["muted"]],     "Ozone gap", 1,
-      "point", chart_fills[["accent"]],  "Ox gap",    1
+      ~mark,   ~colour,                 ~label,      ~row,
+      "point", chart_ink[["muted"]],    "Ozone gap", 1,
+      "point", chart_fills[["accent"]], "Ox gap",    1
     )
   ),
   source_note = sprintf(
@@ -1565,15 +1549,15 @@ so2_hour_panel <- ggplot(hour_rates, aes(hour_local, short_name)) +
   ) +
   annotate(
     "text", x = mean(daytime_hours), y = n_so2_sites + 0.62, label = "9 am to 6 pm", vjust = -0.6,
-    family = chart_fonts[["mono"]], size = so2_label_size, colour = chart_ink[["secondary"]]
+    family = chart_font, size = so2_label_size, colour = chart_ink[["secondary"]]
   ) +
   annotate(
     "text", x = 24.6, y = n_so2_sites + 0.62, label = "% by day", hjust = 0, vjust = -0.6,
-    family = chart_fonts[["mono"]], size = so2_label_size, colour = chart_ink[["secondary"]]
+    family = chart_font, size = so2_label_size, colour = chart_ink[["secondary"]]
   ) +
   geom_text(
     data = daytime_shares, aes(x = 24.6, label = label), hjust = 0,
-    family = chart_fonts[["mono"]], size = so2_label_size, colour = chart_ink[["secondary"]]
+    family = chart_font, size = so2_label_size, colour = chart_ink[["secondary"]]
   ) +
   scale_fill_gradient(
     low = "white", high = chart_fills[["accent"]], name = "Spike\nhours\nper 1,000",
@@ -1585,12 +1569,12 @@ so2_hour_panel <- ggplot(hour_rates, aes(hour_local, short_name)) +
   theme_paper() +
   theme(
     panel.grid.major = element_blank(),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3),
+    axis.text.y = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = 6.3),
     legend.position = "right",
     legend.direction = "vertical",
     legend.justification = "center",
-    legend.title = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["muted"]], size = chart_sizes[["axis"]] - 0.6),
-    legend.text = element_text(family = chart_fonts[["mono"]], colour = chart_ink[["muted"]], size = chart_sizes[["axis"]] - 0.6),
+    legend.title = element_text(family = chart_font, colour = chart_ink[["muted"]], size = chart_sizes[["axis"]] - 0.6),
+    legend.text = element_text(family = chart_font, colour = chart_ink[["muted"]], size = chart_sizes[["axis"]] - 0.6),
     legend.margin = margin(0, 0, 0, 0),
     legend.box.spacing = unit(6, "pt")
   )
@@ -1610,7 +1594,7 @@ so2_plume_panel <- ggplot(plume_plot, aes(mean_difference_ppb, measure)) +
   geom_point(size = 1.9, colour = chart_fills[["accent"]]) +
   geom_text(
     aes(label = value_label), vjust = -0.95,
-    family = chart_fonts[["mono"]], size = so2_label_size, colour = chart_ink[["secondary"]]
+    family = chart_font, size = so2_label_size, colour = chart_ink[["secondary"]]
   ) +
   facet_grid(. ~ period, labeller = as_labeller(period_labels)) +
   scale_x_continuous(breaks = c(-5, 0, 5, 10), labels = signed_labels, expand = expansion(mult = c(0.25, 0.2))) +
@@ -1621,7 +1605,7 @@ so2_plume_panel <- ggplot(plume_plot, aes(mean_difference_ppb, measure)) +
   theme(
     panel.grid.major.y = element_blank(),
     panel.grid.major.x = element_line(colour = chart_ink[["grid"]], linewidth = 0.25),
-    axis.text.y = element_text(family = chart_fonts[["text"]], colour = chart_ink[["secondary"]], size = 6.3)
+    axis.text.y = element_text(family = chart_font, colour = chart_ink[["secondary"]], size = 6.3)
   )
 
 so2_figure <- tagged_figure(
